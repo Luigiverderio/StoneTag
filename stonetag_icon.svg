@@ -1,0 +1,305 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+
+    <!-- Background deep slate radial -->
+    <radialGradient id="bg_grad" cx="50%" cy="45%" r="52%">
+      <stop offset="0%"   stop-color="#23262e"/>
+      <stop offset="100%" stop-color="#13151a"/>
+    </radialGradient>
+
+    <!-- Gold ochre for ring & marks -->
+    <linearGradient id="gold_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#d4b86a"/>
+      <stop offset="50%"  stop-color="#e8cc84"/>
+      <stop offset="100%" stop-color="#b89548"/>
+    </linearGradient>
+
+    <!-- Inner core gradient -->
+    <radialGradient id="core_grad" cx="48%" cy="44%" r="50%">
+      <stop offset="0%"   stop-color="#3c3830"/>
+      <stop offset="60%"  stop-color="#2a2620"/>
+      <stop offset="100%" stop-color="#1e1c18"/>
+    </radialGradient>
+
+    <!-- Subtle vignette -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="50%">
+      <stop offset="65%"  stop-color="transparent"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0.55)"/>
+    </radialGradient>
+
+    <!-- Strata layer glow -->
+    <filter id="strata_blur" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+
+    <!-- Letter glow -->
+    <filter id="letter_glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Clip to circle -->
+    <clipPath id="circle_clip">
+      <circle cx="512" cy="512" r="509"/>
+    </clipPath>
+
+    <!-- Tick mark pattern -->
+    <pattern id="tick_ring" patternUnits="userSpaceOnUse" width="1024" height="1024">
+    </pattern>
+
+  </defs>
+
+  <!-- ── BACKGROUND ─────────────────────────────────────────────────────── -->
+  <circle cx="512" cy="512" r="509" fill="url(#bg_grad)"/>
+
+  <!-- Clipping group -->
+  <g clip-path="url(#circle_clip)">
+
+    <!-- ── SEDIMENTARY STRATA BANDS ──────────────────────────────────────── -->
+    <g filter="url(#strata_blur)" opacity="0.85">
+      <!-- ochre surface band -->
+      <rect x="80"  y="174" width="864" height="14" rx="7"
+            fill="#b48c50" opacity="0.22"/>
+      <!-- cool slate band -->
+      <rect x="100" y="282" width="824" height="10" rx="5"
+            fill="#8ca0b4" opacity="0.18"/>
+      <!-- warm carbonate band -->
+      <rect x="70"  y="400" width="884" height="18" rx="9"
+            fill="#c8aa64" opacity="0.28"/>
+      <!-- deep slate band -->
+      <rect x="110" y="520" width="804" height="9"  rx="4"
+            fill="#5a7082" opacity="0.20"/>
+      <!-- ochre reprise -->
+      <rect x="90"  y="630" width="844" height="13" rx="6"
+            fill="#a87c3c" opacity="0.17"/>
+      <!-- deep blue-gray -->
+      <rect x="120" y="738" width="784" height="8"  rx="4"
+            fill="#506070" opacity="0.15"/>
+    </g>
+
+    <!-- ── OUTER TICK RING ────────────────────────────────────────────────── -->
+    <!-- Generated as 72 lines via transform rotate -->
+    <g id="ticks" stroke="#d4b86a" stroke-linecap="round">
+      <!-- Major ticks (every 9th = every 45°, 8 total) -->
+      <g stroke-opacity="0.82" stroke-width="3.5">
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(0   512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(45  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(90  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(135 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(180 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(225 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(270 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="152" transform="rotate(315 512 512)"/>
+      </g>
+      <!-- Mid ticks (every 15°) -->
+      <g stroke-opacity="0.48" stroke-width="2">
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(15  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(30  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(60  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(75  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(105 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(120 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(150 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(165 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(195 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(210 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(240 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(255 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(285 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(300 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(330 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="140" transform="rotate(345 512 512)"/>
+      </g>
+      <!-- Minor ticks (every 5°, remaining) -->
+      <g stroke-opacity="0.20" stroke-width="1">
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(5   512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(10  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(20  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(25  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(35  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(40  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(50  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(55  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(65  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(70  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(80  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(85  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(95  512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(100 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(110 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(115 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(125 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(130 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(140 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(145 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(155 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(160 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(170 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(175 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(185 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(190 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(200 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(205 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(215 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(220 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(230 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(235 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(245 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(250 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(260 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(265 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(275 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(280 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(290 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(295 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(305 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(310 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(320 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(325 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(335 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(340 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(350 512 512)"/>
+        <line x1="512" y1="120" x2="512" y2="131" transform="rotate(355 512 512)"/>
+      </g>
+    </g>
+
+    <!-- ── MAIN RING (outer) ───────────────────────────────────────────────── -->
+    <circle cx="512" cy="512" r="368" fill="none"
+            stroke="url(#gold_grad)" stroke-width="22" opacity="0.92"/>
+
+    <!-- secondary thin ring -->
+    <circle cx="512" cy="512" r="288" fill="none"
+            stroke="#c8a858" stroke-width="6" opacity="0.45"/>
+
+    <!-- ── INNER CORE (filled) ────────────────────────────────────────────── -->
+    <circle cx="512" cy="512" r="205" fill="url(#core_grad)"/>
+
+    <!-- Subtle inner rim -->
+    <circle cx="512" cy="512" r="205" fill="none"
+            stroke="#8a7040" stroke-width="3" opacity="0.55"/>
+
+    <!-- ── MINERAL FRACTURE VEINS ─────────────────────────────────────────── -->
+    <!-- Primary vein — calcite white, 38° -->
+    <g opacity="0.80">
+      <line x1="362" y1="412" x2="662" y2="612"
+            stroke="#e8dfc0" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="368" y1="406" x2="668" y2="606"
+            stroke="#ece5c8" stroke-width="1"   stroke-linecap="round" opacity="0.35"/>
+    </g>
+    <!-- Secondary vein — blue-gray, 142° -->
+    <g opacity="0.60">
+      <line x1="662" y1="412" x2="362" y2="612"
+            stroke="#b4c8d8" stroke-width="2"   stroke-linecap="round"/>
+      <line x1="656" y1="406" x2="356" y2="606"
+            stroke="#c0d4e4" stroke-width="0.8" stroke-linecap="round" opacity="0.30"/>
+    </g>
+    <!-- Tertiary micro-vein, near-vertical -->
+    <line x1="520" y1="370" x2="504" y2="654"
+          stroke="#c8b878" stroke-width="1.2" stroke-linecap="round" opacity="0.40"/>
+
+    <!-- ── "S" MONOGRAM — precise Bézier construction ───────────────────── -->
+    <!--
+      S drawn as two cubic Bézier curves meeting at the centerline (y=512).
+      Each half is a classic typographic S segment.
+      Stroke width 46 gives weight appropriate to icon scale.
+
+      Top half:  starts top-right (582,428), curves through top center,
+                 meets midpoint left (442,512).
+      Bot half:  starts midpoint right (582,512), curves through bot center,
+                 ends bottom-left (442,596).
+    -->
+    <g filter="url(#letter_glow)">
+      <!-- Gold primary strokes -->
+      <!-- Top half of S -->
+      <path d="M 574,430 C 574,390 450,390 450,470 C 450,512 574,512 574,512"
+            fill="none"
+            stroke="url(#gold_grad)" stroke-width="46"
+            stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/>
+      <!-- Bottom half of S -->
+      <path d="M 450,512 C 450,512 574,512 574,554 C 574,634 450,634 450,594"
+            fill="none"
+            stroke="url(#gold_grad)" stroke-width="46"
+            stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/>
+
+      <!-- Bright inner highlight — gives the S a crafted, metallic feel -->
+      <path d="M 574,430 C 574,390 450,390 450,470 C 450,512 574,512 574,512"
+            fill="none"
+            stroke="#fff8e0" stroke-width="9"
+            stroke-linecap="round" opacity="0.18"/>
+      <path d="M 450,512 C 450,512 574,512 574,554 C 574,634 450,634 450,594"
+            fill="none"
+            stroke="#fff8e0" stroke-width="9"
+            stroke-linecap="round" opacity="0.18"/>
+    </g>
+
+    <!-- ── DEPTH NOTCHES (left & right, outside ring) ─────────────────────── -->
+    <g stroke="#d4b068" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round">
+      <!-- Left column -->
+      <line x1="108" y1="290" x2="132" y2="290"/>
+      <line x1="108" y1="360" x2="128" y2="360"/>
+      <line x1="108" y1="430" x2="132" y2="430"/>
+      <line x1="108" y1="500" x2="128" y2="500"/>
+      <line x1="108" y1="570" x2="132" y2="570"/>
+      <line x1="108" y1="640" x2="128" y2="640"/>
+      <line x1="108" y1="710" x2="132" y2="710"/>
+      <!-- Right column -->
+      <line x1="916" y1="290" x2="892" y2="290"/>
+      <line x1="916" y1="360" x2="896" y2="360"/>
+      <line x1="916" y1="430" x2="892" y2="430"/>
+      <line x1="916" y1="500" x2="896" y2="500"/>
+      <line x1="916" y1="570" x2="892" y2="570"/>
+      <line x1="916" y1="640" x2="896" y2="640"/>
+      <line x1="916" y1="710" x2="892" y2="710"/>
+    </g>
+
+    <!-- ── ARCED TEXT: "STONETAG" ─────────────────────────────────────────── -->
+    <!--
+      Arc radius 410 from center (512,512).
+      Top arc: from (-135°) to (-45°) → sweeps across the top.
+      Arc path computed: start = 512 + 410*cos(-135°), 512 + 410*sin(-135°)
+                                = 512 - 290, 512 - 290 = (222, 222)
+                         end   = 512 + 410*cos(-45°),  512 + 410*sin(-45°)
+                                = 512 + 290, 512 - 290 = (802, 222)
+      large-arc-flag=0 (minor arc), sweep=1 (clockwise)
+    -->
+    <defs>
+      <!-- Top arc: 160° span, sitting above center, large enough for 8 chars -->
+      <path id="top_arc"
+        d="M 172,368 A 400,400 0 0,1 852,368"/>
+      <!-- Bottom arc: mirror for subtitle -->
+      <path id="bot_arc"
+        d="M 195,672 A 375,375 0 0,0 829,672"/>
+    </defs>
+
+    <!-- Primary label -->
+    <text font-family="'Arial', 'Helvetica Neue', sans-serif"
+          font-size="58" font-weight="700" letter-spacing="20"
+          fill="#d4b86a" fill-opacity="0.90">
+      <textPath href="#top_arc" startOffset="50%" text-anchor="middle">STONETAG</textPath>
+    </text>
+
+    <!-- Bottom label: thin, clinical annotation -->
+    <text font-family="'Arial', 'Helvetica Neue', sans-serif"
+          font-size="22" font-weight="300" letter-spacing="8"
+          fill="#a08848" fill-opacity="0.60">
+      <textPath href="#bot_arc" startOffset="50%" text-anchor="middle">GEO  ·  TAG  ·  SYSTEM</textPath>
+    </text>
+
+    <!-- ── CARDINAL DOT MARKERS ────────────────────────────────────────────── -->
+    <!-- 4 small dots at 45° between main tick positions, inside outer ring -->
+    <g fill="#d4b86a" fill-opacity="0.55">
+      <circle cx="512" cy="166" r="5"/>   <!-- top    -->
+      <circle cx="858" cy="512" r="5"/>   <!-- right  -->
+      <circle cx="512" cy="858" r="5"/>   <!-- bottom -->
+      <circle cx="166" cy="512" r="5"/>   <!-- left   -->
+    </g>
+
+    <!-- ── VIGNETTE ────────────────────────────────────────────────────────── -->
+    <circle cx="512" cy="512" r="509" fill="url(#vignette)"/>
+
+    <!-- ── OUTER BORDER LINE ──────────────────────────────────────────────── -->
+    <circle cx="512" cy="512" r="507" fill="none"
+            stroke="#8a7040" stroke-width="2" opacity="0.50"/>
+
+  </g>
+</svg>

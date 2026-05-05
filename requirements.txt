@@ -1,0 +1,7 @@
+llama-cloud
+numpy
+opencv-python
+pillow
+pydantic
+PySide6
+pytesseract

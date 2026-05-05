@@ -1,5 +1,7 @@
 from pathlib import Path
+import os
 import re
+import sys
 
 import cv2
 import numpy as np
@@ -7,12 +9,44 @@ import pytesseract
 from PIL import Image, ImageOps
 
 
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
 PASTA_SAIDA = Path("rotacionadas")
 OCR_CONFIG = "--psm 11"
 OCR_SCALE = 0.35
 FAIXA_DO_TOPO = 0.35
+TESSDATA_DIR = None
+
+
+def pasta_base_aplicativo() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS)
+    return Path(__file__).resolve().parent
+
+
+def configurar_tesseract() -> None:
+    global TESSDATA_DIR
+
+    candidatos = [
+        pasta_base_aplicativo() / "tesseract" / "tesseract.exe",
+        Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+    ]
+
+    for candidato in candidatos:
+        if not candidato.exists():
+            continue
+
+        pytesseract.pytesseract.tesseract_cmd = str(candidato)
+        tessdata = candidato.parent / "tessdata"
+
+        if tessdata.exists():
+            TESSDATA_DIR = tessdata
+            os.environ["TESSDATA_PREFIX"] = str(tessdata)
+
+        return
+
+    pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+
+
+configurar_tesseract()
 
 
 def abrir_imagem_normalizada(caminho_imagem: str) -> tuple[np.ndarray, bool]:
@@ -117,8 +151,9 @@ def salvar_imagem(imagem: np.ndarray, caminho_saida: Path) -> None:
     Image.fromarray(imagem_rgb).save(caminho_saida, quality=95)
 
 
-def corrigir_orientacao(caminho_imagem: str) -> str:
+def corrigir_orientacao(caminho_imagem: str, pasta_saida: Path = PASTA_SAIDA) -> str:
     caminho = Path(caminho_imagem)
+    pasta_saida = Path(pasta_saida)
 
     imagem, corrigiu_exif = abrir_imagem_normalizada(str(caminho))
     graus, score = escolher_melhor_rotacao(imagem)
@@ -129,8 +164,8 @@ def corrigir_orientacao(caminho_imagem: str) -> str:
 
     imagem_final = rotacionar(imagem, graus)
 
-    PASTA_SAIDA.mkdir(exist_ok=True)
-    caminho_saida = PASTA_SAIDA / caminho.name
+    pasta_saida.mkdir(exist_ok=True)
+    caminho_saida = pasta_saida / caminho.name
     salvar_imagem(imagem_final, caminho_saida)
 
     print(f"Rotacao escolhida: {graus} graus anti-horario (score={score})")

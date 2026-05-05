@@ -1,6 +1,32 @@
+# Chaves e configuracoes locais
 .env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Testes, cache e logs
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+
+# Arquivos do Windows e editores
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Entradas e saidas locais do processamento
 imagens/*
 !imagens/.gitkeep
 
@@ -9,3 +35,11 @@ renomeadas/*
 
 rotacionadas/*
 !rotacionadas/.gitkeep
+
+# Build do executavel
+build/
+dist/
+*.spec
+
+# Arquivos temporarios de debug
+icone_extraido_do_exe.png

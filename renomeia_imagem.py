@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 from shutil import copy2
+import sys
 
 from llama_cloud import LlamaCloud
 from pydantic import BaseModel, Field
@@ -8,7 +9,7 @@ from pydantic import BaseModel, Field
 
 PASTA_SAIDA = Path('renomeadas')
 
-def altera_titulo(imagem_path, codigos_ja_processados=None):
+def altera_titulo(imagem_path, codigos_ja_processados=None, pasta_saida=PASTA_SAIDA):
     imagem = Path(imagem_path)
     if not imagem.exists():
         print(f"Imagem nao encontrada: {imagem}")
@@ -61,7 +62,7 @@ def altera_titulo(imagem_path, codigos_ja_processados=None):
             "duplicada_por_codigo": True,
         }
 
-    caminho_saida = salvar_com_nome(imagem, codigo)
+    caminho_saida = salvar_com_nome(imagem, codigo, pasta_saida)
     print(f"Codigo encontrado: {codigo}")
     print(f"Salvo em: {caminho_saida}")
     return {
@@ -72,13 +73,20 @@ def altera_titulo(imagem_path, codigos_ja_processados=None):
       
 
 def ler_chave_api() -> str:
-    arquivo_env = Path(".env")
-    if not arquivo_env.exists():
-        return ""
-    linhas = arquivo_env.read_text(encoding="utf-8").splitlines()
-    for linha in linhas:
-        if linha.startswith("LLAMA_CLOUD_API_KEY="):
-            return linha.replace("LLAMA_CLOUD_API_KEY=", "").strip()
+    caminhos = [Path(".env"), Path(__file__).resolve().parent / ".env"]
+
+    if getattr(sys, "frozen", False):
+        caminhos.insert(0, Path(sys.executable).resolve().parent / ".env")
+
+    for arquivo_env in caminhos:
+        if not arquivo_env.exists():
+            continue
+
+        linhas = arquivo_env.read_text(encoding="utf-8").splitlines()
+        for linha in linhas:
+            if linha.startswith("LLAMA_CLOUD_API_KEY="):
+                return linha.replace("LLAMA_CLOUD_API_KEY=", "").strip()
+
     return ""
 
 def limpar_codigo(codigo: str) -> str:
@@ -105,14 +113,15 @@ def caminho_sem_sobrescrever(caminho: Path) -> Path:
             return novo_caminho
         contador += 1
 
-def salvar_com_nome(imagem: Path, codigo: str) -> Path:
-    PASTA_SAIDA.mkdir(exist_ok=True)
+def salvar_com_nome(imagem: Path, codigo: str, pasta_saida=PASTA_SAIDA) -> Path:
+    pasta_saida = Path(pasta_saida)
+    pasta_saida.mkdir(exist_ok=True)
 
     nome_limpo = limpar_nome_arquivo(codigo)
     if nome_limpo == "":
         nome_limpo = imagem.stem
 
-    caminho_saida = caminho_sem_sobrescrever(PASTA_SAIDA / f"{nome_limpo}{imagem.suffix.lower()}")
+    caminho_saida = caminho_sem_sobrescrever(pasta_saida / f"{nome_limpo}{imagem.suffix.lower()}")
     copy2(imagem, caminho_saida)
     return caminho_saida
 
