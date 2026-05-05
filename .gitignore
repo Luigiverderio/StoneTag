@@ -2,5 +2,10 @@
 __pycache__/
 *.pyc
 imagens/*
+!imagens/.gitkeep
+
 renomeadas/*
-renomeadas/*
+!renomeadas/.gitkeep
+
+rotacionadas/*
+!rotacionadas/.gitkeep
