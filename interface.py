@@ -5,6 +5,10 @@ import os
 import sys
 import tempfile
 import threading
+import webbrowser
+
+# import requests
+import sentry_sdk
 
 from PySide6.QtCore import QRectF, QTimer
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen
@@ -24,8 +28,31 @@ from renomeia_imagem import altera_titulo
 from rotaciona_imagem import corrigir_orientacao
 
 
+VERSION = "1.0.0"
+VERSION_URL = "https://raw.githubusercontent.com/SEU_USUARIO/stonetag/main/version.json"
+DOWNLOAD_URL = "https://github.com/SEU_USUARIO/stonetag/releases/latest"
+
+sentry_sdk.init(
+    dsn="https://5b81a0faf64518f915e57850eaf73213@o4511351175577600.ingest.us.sentry.io/4511351180165120",
+    release=f"stonetag@{VERSION}",
+    traces_sample_rate=0.2,
+)
+division_by_zero = 1 / 0
 EXTENSOES = {".jpg", ".jpeg", ".png"}
 PASTA_SAIDA_PADRAO = Path.home() / "Desktop" / "StoneTag - Renomeadas"
+
+
+def verificar_atualizacao(callback):
+    """Roda em thread separada. Chama callback(nova_versao) se houver update."""
+    try:
+        resp = requests.get(VERSION_URL, timeout=5)
+        resp.raise_for_status()
+        dados = resp.json()
+        nova = dados.get("version", "")
+        if nova and nova != VERSION:
+            callback(nova)
+    except Exception:
+        pass  # falha silenciosa — não interrompe o app
 
 
 def caminho_recurso(caminho_relativo):
@@ -136,6 +163,13 @@ class StoneTagApp(QWidget):
         self.timer.timeout.connect(self.processar_fila)
         self.timer.start(100)
 
+        # Verifica atualização em background ao abrir
+        threading.Thread(
+            target=verificar_atualizacao,
+            args=(self._on_update_disponivel,),
+            daemon=True,
+        ).start()
+
     def aplicar_tema(self):
         self.setStyleSheet("""
             QWidget {
@@ -196,6 +230,16 @@ class StoneTagApp(QWidget):
         titulo = QLabel("StoneTag")
         titulo.setStyleSheet("font-size: 26px; font-weight: 800; color: #ffffff;")
         layout.addWidget(titulo)
+
+        # Banner de atualização (oculto por padrão)
+        self.banner_update = QPushButton("🔄 Nova versão disponível — clique para baixar")
+        self.banner_update.setVisible(False)
+        self.banner_update.clicked.connect(lambda: webbrowser.open(DOWNLOAD_URL))
+        self.banner_update.setStyleSheet(
+            "background-color: #15803d; color: #ffffff; font-weight: 700; "
+            "padding: 8px; border: none; text-align: left;"
+        )
+        layout.addWidget(self.banner_update)
 
         self.status = QLabel("Selecione as fotos para começar.")
         self.status.setStyleSheet("font-size: 14px; color: #ffffff;")
@@ -400,6 +444,9 @@ class StoneTagApp(QWidget):
             elif tipo == "finalizado":
                 self.processando = False
                 self.alternar_botoes(True)
+            elif tipo == "update":
+                self.banner_update.setText(f"🔄 Nova versão {valor} disponível — clique para baixar")
+                self.banner_update.setVisible(True)
 
     def atualizar_resumo(self):
         self.resumo.setText(
@@ -427,6 +474,10 @@ class StoneTagApp(QWidget):
         self.botao_saida.setEnabled(ativo)
         self.botao_processar.setEnabled(ativo)
         self.botao_resultado.setEnabled(ativo)
+
+    def _on_update_disponivel(self, nova_versao):
+        """Chamado pela thread de update — usa fila para atualizar UI com segurança."""
+        self.fila.put(("update", nova_versao))
 
     def abrir_resultado(self):
         self.pasta_saida.mkdir(parents=True, exist_ok=True)
@@ -461,3 +512,5 @@ if __name__ == "__main__":
     janela = StoneTagApp()
     janela.show()
     sys.exit(app.exec())
+
+

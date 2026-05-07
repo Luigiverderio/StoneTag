@@ -5,3 +5,5 @@ pillow
 pydantic
 PySide6
 pytesseract
+requests
+sentry-sdk
