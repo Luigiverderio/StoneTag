@@ -54,6 +54,15 @@ O fluxo antigo por terminal foi preservado em:
 .\.venv\Scripts\python.exe legacy\pyside_app\terminal.py
 ```
 
+## Rodar Frontend React
+
+```powershell
+.\scripts\dev\iniciar_frontend.bat
+```
+
+O frontend usa `http://127.0.0.1:8000` por padrao. Para trocar a URL em
+desenvolvimento, use `VITE_STONETAG_API_URL`.
+
 ## Worker Local
 
 O worker fica em `worker/stonetag_worker/`. Ele deve ser chamado pelo futuro
@@ -94,6 +103,23 @@ posterior.
 
 O executavel legado nao embute `.env`. Para funcionar com login, plano e
 extracao, o backend precisa estar rodando e configurado em `server/.env`.
+
+## Build Desktop React/Tauri
+
+Build web do frontend:
+
+```powershell
+.\scripts\build\build_desktop_web.bat
+```
+
+Build Tauri:
+
+```powershell
+.\scripts\build\build_tauri.bat
+```
+
+O build Tauri ainda esta preparado como base inicial. A ponte Tauri para o
+worker Python local entra na proxima etapa.
 
 ## Seguranca
 

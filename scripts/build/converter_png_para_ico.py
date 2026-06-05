@@ -7,6 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRADAS = [
+    ROOT / "assets" / "logo" / "stonetag-logo.png",
     ROOT / "assets" / "icons" / "icone.png",
     ROOT / "assets" / "icons" / "icone.svg",
     ROOT / "assets" / "logo" / "stonetag_icon.png",

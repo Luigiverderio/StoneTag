@@ -18,6 +18,9 @@ abre a UI PySide6 legada. O backend local sobe com
 `.\scripts\dev\iniciar_backend.bat`. O fluxo antigo por terminal continua em
 `.\.venv\Scripts\python.exe legacy\pyside_app\terminal.py`.
 
+O frontend React em `desktop/` ja pode rodar com `.\scripts\dev\iniciar_frontend.bat`
+e validar login, plano e layout contra o FastAPI local.
+
 ## Fluxo Alvo
 
 ```text

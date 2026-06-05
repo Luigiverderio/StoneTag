@@ -12,6 +12,7 @@ from PIL import Image, ImageOps
 PASTA_SAIDA = Path("rotacionadas")
 OCR_CONFIG = "--psm 11"
 OCR_SCALE = 0.35
+OCR_FULL_FALLBACK_SCALE = 0.5
 FAIXA_DO_TOPO = 0.35
 TESSDATA_DIR = None
 ANGULOS = [0, 90, 180, 270]
@@ -124,6 +125,18 @@ def ocr_no_topo(imagem: np.ndarray, reduzir: bool = True) -> str:
     return texto.lower()
 
 
+def ocr_na_imagem_inteira(imagem: np.ndarray) -> str:
+    imagem_ocr = cv2.resize(
+        imagem,
+        None,
+        fx=OCR_FULL_FALLBACK_SCALE,
+        fy=OCR_FULL_FALLBACK_SCALE,
+        interpolation=cv2.INTER_AREA,
+    )
+    texto = pytesseract.image_to_string(imagem_para_pil(imagem_ocr), config=OCR_CONFIG)
+    return texto.lower()
+
+
 def contar_palavras_encontradas(texto: str) -> int:
     compacto = re.sub(r"\s+", "", texto.lower())
     score = 0
@@ -153,6 +166,21 @@ def escolher_melhor_rotacao(imagem: np.ndarray) -> tuple[int, int]:
         print(f"Rotacao {graus:3d} graus anti-horario: score={scores[graus]} | topo='{trecho}'")
 
     melhor_score = max(scores.values())
+
+    if melhor_score == 0:
+        print("OCR no topo nao achou o painel; tentando fallback na imagem inteira.")
+        scores = {}
+        for graus in prioridade:
+            candidata = rotacionar(pequena, graus)
+            texto = ocr_na_imagem_inteira(candidata)
+            scores[graus] = contar_palavras_encontradas(texto)
+            trecho = " ".join(texto.split())[:120]
+            print(
+                f"Fallback rotacao {graus:3d} graus anti-horario: "
+                f"score={scores[graus]} | texto='{trecho}'"
+            )
+
+        melhor_score = max(scores.values())
 
     if melhor_score == 0:
         rotacao_fallback = prioridade[0]
@@ -195,4 +223,3 @@ def corrigir_orientacao(caminho_imagem: str, pasta_saida: Path = PASTA_SAIDA) ->
     print(f"Salvo em: {caminho_saida}")
 
     return str(caminho_saida)
-

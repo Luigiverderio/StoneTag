@@ -16,12 +16,27 @@ class Settings(BaseSettings):
     app_latest_version: str = "1.0.0"
     app_minimum_version: str = "1.0.0"
     app_download_url: str = "https://github.com/luigiverderio/stonetag/releases/latest"
+    cors_origins: str = (
+        "http://localhost:1420,"
+        "http://127.0.0.1:1420,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173,"
+        "tauri://localhost"
+    )
+    cors_origin_regex: str = (
+        r"^(tauri://localhost|"
+        r"https?://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?)$"
+    )
 
     model_config = SettingsConfigDict(
         env_file=(SERVER_DIR / ".env",),
         env_file_encoding="utf-8-sig",
         extra="ignore",
     )
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache

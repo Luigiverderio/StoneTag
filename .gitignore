@@ -8,6 +8,7 @@ __pycache__/
 **/__pycache__/
 *.py[cod]
 *$py.class
+*.tsbuildinfo
 .venv/
 venv/
 env/
@@ -29,6 +30,8 @@ htmlcov/
 node_modules/
 desktop/node_modules/
 desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
 
 # Arquivos do Windows e editores
 Thumbs.db

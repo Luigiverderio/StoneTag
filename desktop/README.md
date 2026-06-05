@@ -1,7 +1,29 @@
 # StoneTag Desktop
 
-Destino do futuro app React + Vite + TypeScript + Tailwind + Tauri.
+Frontend React + Vite + TypeScript preparado para Tauri.
 
-Nesta etapa a UI Tauri ainda nao foi implementada. O desktop futuro deve chamar
-o worker local como sidecar e o FastAPI remoto para autenticacao, plano e cota.
+## Rodar em desenvolvimento
 
+```powershell
+cd desktop
+npm install
+npm run dev
+```
+
+## Build web
+
+```powershell
+cd desktop
+npm run build
+```
+
+## Build Tauri
+
+```powershell
+cd desktop
+npm run tauri:build
+```
+
+O frontend atual ja conversa com o FastAPI para login, conta, assinatura, versao
+e extracao. A ponte Tauri com o worker Python local ainda precisa ser conectada
+para orientacao, renomeacao e salvamento local no fluxo final.

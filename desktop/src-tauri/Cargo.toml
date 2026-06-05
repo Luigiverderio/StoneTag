@@ -1,0 +1,24 @@
+[package]
+name = "stonetag-desktop"
+version = "0.1.0"
+description = "StoneTag desktop app"
+authors = ["StoneTag"]
+edition = "2021"
+
+[[bin]]
+name = "stonetag-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+dirs = "6"
+rfd = "0.15"
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
