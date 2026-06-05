@@ -1,150 +1,104 @@
 # StoneTag
 
-Aplicativo desktop para processar fotos de etiquetas técnicas, corrigir a orientação e salvar cada imagem com o código identificado na própria etiqueta.
-
-![Interface do StoneTag](assets/ui-preview.png)
-
-## Recursos
-
-- Seleção de várias fotos pela interface.
-- Correção automática de orientação.
-- Extração do código da etiqueta com LlamaCloud.
-- Renomeação padronizada das imagens.
-- Prevenção de sobrescrita com `nome (2).jpg`.
-- Controle de duplicatas por código durante o lote.
-- Barra de progresso e contador de fotos processadas.
-- Build para Windows com PyInstaller.
-
-## Requisitos
-
-- Python 3.11+
-- Tesseract OCR
-- Chave da API da LlamaCloud
-
-## Instalação
-
-```powershell
-pip install -r requirements.txt
-```
-
-Crie o arquivo `.env` a partir do exemplo:
-
-```powershell
-copy .env.example .env
-```
-
-Preencha:
-
-```env
-LLAMA_CLOUD_API_KEY=sua_chave_aqui
-```
-
-## Uso
-
-Abra a interface:
-
-```bat
-abrir_interface.bat
-```
-
-Ou rode diretamente:
-
-```powershell
-python interface.py
-```
-
-Fluxo na interface:
-
-1. Selecione as fotos.
-2. Escolha a pasta de saída.
-3. Clique em `Processar`.
-4. Abra a pasta final em `Abrir resultado`.
-
-## Terminal
-
-Também é possível executar o fluxo antigo por terminal:
-
-```powershell
-python main.py
-```
-
-Nesse modo, o projeto usa:
-
-```text
-imagens/
-rotacionadas/
-renomeadas/
-```
-
-## Executável
-
-Instale as dependências de desenvolvimento:
-
-```powershell
-pip install -r requirements-dev.txt
-```
-
-Gere o `.exe`:
-
-```bat
-build_exe.bat
-```
-
-Saída:
-
-```text
-dist/StoneTag.exe
-```
-
-O build atual empacota o Tesseract local, o ícone do aplicativo e o `.env` da máquina usada no build.
-
-> Não distribua publicamente um `.exe` gerado com uma chave real de API embutida.
-
-## Ícone
-
-Para trocar o ícone:
-
-```text
-assets/icone.svg
-```
-
-Depois rode:
-
-```powershell
-python converter_png_para_ico.py
-```
-
-O build usa:
-
-```text
-assets/icone.ico
-```
+StoneTag e um produto desktop para processar fotos de etiquetas tecnicas de
+pedras. A estrutura agora esta preparada como monorepo para separar interface,
+worker local e servidor remoto.
 
 ## Estrutura
 
 ```text
 StoneTag/
-  assets/
-  interface.py
-  main.py
-  renomeia_imagem.py
-  rotaciona_imagem.py
-  converter_png_para_ico.py
-  build_exe.bat
-  abrir_interface.bat
-  requirements.txt
-  requirements-dev.txt
-  .env.example
+  assets/      logos, icones e imagens de referencia
+  desktop/     futuro app React + Vite + TypeScript + Tailwind + Tauri
+  worker/      OCR local, orientacao, renomeacao e protocolo JSON Lines
+  server/      FastAPI para auth, assinatura, cota, uso e LlamaCloud
+  shared/      contratos, OpenAPI, constantes e tipos gerados
+  scripts/     build, release e utilitarios
+  docs/        arquitetura e documentacao tecnica
+  legacy/      PySide6 e fluxo antigo por terminal
 ```
 
-## Validação
+## Rodar API
+
+Pelo script:
 
 ```powershell
-python -m py_compile interface.py main.py renomeia_imagem.py rotaciona_imagem.py converter_png_para_ico.py
+.\scripts\dev\iniciar_backend.bat
 ```
 
-## Próximos Passos
+Ou manualmente:
 
-- Solicitar a chave da API na primeira execução.
-- Salvar configuração local em `%APPDATA%\StoneTag`.
-- Separar builds de teste e distribuição.
+```powershell
+cd server
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+## Rodar Interface Legada
+
+Enquanto o desktop React/Tauri nao esta pronto, a interface PySide6 legada roda
+pelo entrypoint proprio:
+
+```powershell
+.\.venv\Scripts\python.exe legacy\pyside_app\main.py
+```
+
+Ou pelo script:
+
+```powershell
+scripts\dev\abrir_interface.bat
+```
+
+O fluxo antigo por terminal foi preservado em:
+
+```powershell
+.\.venv\Scripts\python.exe legacy\pyside_app\terminal.py
+```
+
+## Worker Local
+
+O worker fica em `worker/stonetag_worker/`. Ele deve ser chamado pelo futuro
+desktop Tauri como sidecar e se comunica por JSON Lines em `stdin/stdout`.
+
+Exemplo de execucao manual:
+
+```powershell
+cd worker
+..\.venv\Scripts\python.exe -m stonetag_worker.main
+```
+
+Use `docs/architecture.md` para o contrato de mensagens.
+
+## Dependencias
+
+Para desenvolvimento local legado completo:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Para subsistemas novos, prefira:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r worker/requirements.txt
+```
+
+## Build Windows Legado
+
+```bat
+scripts\build\build_exe.bat
+```
+
+Esse build ainda usa PyInstaller/PySide6. O build Tauri sera criado em uma etapa
+posterior.
+
+O executavel legado nao embute `.env`. Para funcionar com login, plano e
+extracao, o backend precisa estar rodando e configurado em `server/.env`.
+
+## Seguranca
+
+- Nao versionar `.env` real.
+- O `.env` real do backend fica em `server/.env`.
+- A chave da LlamaCloud deve ficar apenas no backend.
+- O `worker/` nao deve guardar token nem chave sensivel em disco.
+- `imagens/`, `rotacionadas/`, `renomeadas/`, `build/`, `dist/`, `.db` e `.env` ficam fora do git.

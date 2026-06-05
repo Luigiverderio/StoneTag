@@ -5,6 +5,7 @@
 
 # Python
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 .venv/
@@ -19,6 +20,15 @@ ENV/
 .coverage
 htmlcov/
 *.log
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Dependencias JS
+node_modules/
+desktop/node_modules/
+desktop/dist/
 
 # Arquivos do Windows e editores
 Thumbs.db
@@ -27,19 +37,24 @@ Desktop.ini
 .idea/
 
 # Entradas e saidas locais do processamento
-imagens/*
-!imagens/.gitkeep
+test_data/
+jobs/
+temp/
+output/
+logs/
 
-renomeadas/*
-!renomeadas/.gitkeep
-
-rotacionadas/*
-!rotacionadas/.gitkeep
+# Dados locais do servidor
+server/data/*
+!server/data/.gitkeep
 
 # Build do executavel
-build/
-dist/
+/build/
+/dist/
 *.spec
+!scripts/build/StoneTag.spec
+
+# Pasta antiga travada/legada depois da migracao para server/
+backend/
 
 # Arquivos temporarios de debug
 icone_extraido_do_exe.png

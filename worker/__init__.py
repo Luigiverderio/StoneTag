@@ -1,0 +1,2 @@
+"""StoneTag local worker namespace."""
+

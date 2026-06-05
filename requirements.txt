@@ -1,9 +1,10 @@
-llama-cloud
-numpy
-opencv-python
-pillow
-pydantic
+# Aggregate dependencies for legacy local development.
+# Prefer installing subsystem-specific files in new work:
+# - server/requirements.txt
+# - worker/requirements.txt
+
+-r server/requirements.txt
+-r worker/requirements.txt
+
 PySide6
-pytesseract
-requests
 sentry-sdk

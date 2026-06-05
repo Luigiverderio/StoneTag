@@ -1,0 +1,2 @@
+"""StoneTag desktop UI package."""
+

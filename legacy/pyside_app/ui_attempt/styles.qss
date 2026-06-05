@@ -1,0 +1,240 @@
+QMainWindow#MainWindow {
+    background-color: #0F172A;
+}
+
+QWidget {
+    color: #F8FAFC;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 10.5pt;
+}
+
+QWidget#Shell,
+QWidget#MainContent,
+QFrame#Page,
+QStackedWidget#RootStack,
+QStackedWidget#ContentStack {
+    background-color: #0F172A;
+}
+
+QFrame#Sidebar {
+    background-color: #0B1120;
+    border-right: 1px solid #334155;
+}
+
+QFrame#Header,
+QFrame#Card {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+
+QFrame#CardAlt {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+
+QFrame#DropZone {
+    background-color: #172033;
+    border: 2px dashed #3B82F6;
+    border-radius: 14px;
+}
+
+QFrame#DropZone:hover {
+    border-color: #60A5FA;
+    background-color: #1B2840;
+}
+
+QFrame#LogPanel {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 12px;
+}
+
+QFrame#LogRow {
+    background-color: transparent;
+    border-bottom: 1px solid #334155;
+}
+
+QLabel {
+    color: #F8FAFC;
+    background-color: transparent;
+}
+
+QLabel#TitleText {
+    color: #F8FAFC;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+QLabel#SectionTitle {
+    color: #F8FAFC;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+QLabel#MutedText {
+    color: #94A3B8;
+}
+
+QLabel#MetricValue {
+    color: #F8FAFC;
+    font-size: 28px;
+    font-weight: 850;
+}
+
+QLabel#LogoMark {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 18px;
+    color: #C4B5FD;
+    font-weight: 850;
+}
+
+QLabel#BadgeSuccess {
+    background-color: rgba(34, 197, 94, 0.16);
+    border: 1px solid rgba(34, 197, 94, 0.42);
+    border-radius: 14px;
+    color: #BBF7D0;
+    font-weight: 750;
+    padding: 6px 14px;
+}
+
+QLabel#BadgePlan {
+    background-color: rgba(139, 92, 246, 0.18);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    border-radius: 14px;
+    color: #DDD6FE;
+    font-weight: 750;
+    padding: 6px 14px;
+}
+
+QLabel#BadgeNeutral {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    color: #CBD5E1;
+    font-weight: 750;
+    padding: 6px 14px;
+}
+
+QPushButton {
+    min-height: 42px;
+    border-radius: 10px;
+    padding: 0 16px;
+    font-weight: 750;
+}
+
+QPushButton#PrimaryButton {
+    background-color: #3B82F6;
+    border: 1px solid #3B82F6;
+    color: #FFFFFF;
+}
+
+QPushButton#PrimaryButton:hover {
+    background-color: #2563EB;
+    border-color: #2563EB;
+}
+
+QPushButton#SecondaryButton {
+    background-color: #334155;
+    border: 1px solid #475569;
+    color: #F8FAFC;
+}
+
+QPushButton#SecondaryButton:hover {
+    background-color: #475569;
+    border-color: #64748B;
+}
+
+QPushButton#SidebarButton,
+QPushButton#SidebarButtonActive {
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 10px;
+    text-align: left;
+    font-weight: 750;
+}
+
+QPushButton#SidebarButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    color: #CBD5E1;
+}
+
+QPushButton#SidebarButton:hover {
+    background-color: #111827;
+    border-color: #1E293B;
+    color: #FFFFFF;
+}
+
+QPushButton#SidebarButtonActive {
+    background-color: #1D4ED8;
+    border: 1px solid #3B82F6;
+    color: #FFFFFF;
+}
+
+QPushButton:disabled {
+    background-color: #1E293B;
+    border-color: #334155;
+    color: #64748B;
+}
+
+QLineEdit {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    color: #F8FAFC;
+    min-height: 42px;
+    padding: 0 14px;
+}
+
+QLineEdit:focus {
+    border-color: #3B82F6;
+}
+
+QCheckBox {
+    color: #CBD5E1;
+}
+
+QProgressBar {
+    background-color: #111827;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    color: transparent;
+    max-height: 12px;
+    min-height: 12px;
+    text-align: center;
+}
+
+QProgressBar::chunk {
+    background-color: #3B82F6;
+    border-radius: 7px;
+}
+
+QScrollArea {
+    background-color: transparent;
+    border: none;
+}
+
+QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+}
+
+QScrollBar:vertical {
+    background-color: #111827;
+    border: none;
+    margin: 0;
+    width: 8px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #334155;
+    border-radius: 4px;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0;
+}
+

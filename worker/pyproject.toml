@@ -1,0 +1,15 @@
+[project]
+name = "stonetag-worker"
+version = "0.1.0"
+description = "Local StoneTag OCR and file-processing worker"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy",
+  "opencv-python",
+  "pillow",
+  "pytesseract",
+  "requests",
+]
+
+[project.scripts]
+stonetag-worker = "stonetag_worker.main:main"
