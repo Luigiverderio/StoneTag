@@ -26,22 +26,16 @@ Preencha no dashboard do Render as variaveis marcadas como segredo:
 
 - `DATABASE_URL`: connection string do Neon.
 - `LLAMA_CLOUD_API_KEY`: chave real da LlamaCloud.
+- `BOOTSTRAP_ADMIN_EMAIL`: email do primeiro admin.
+- `BOOTSTRAP_ADMIN_PASSWORD`: senha temporaria forte para o primeiro admin.
 
 O `SECRET_KEY` e gerado pelo proprio Render no primeiro deploy.
 
 ## Primeiro deploy
 
-O backend cria as tabelas automaticamente quando sobe, por causa de
-`Base.metadata.create_all(bind=engine)` em `server/app/main.py`.
-
-Para popular dados iniciais de teste, rode uma vez no Shell do Render:
-
-```bash
-python seed.py
-```
-
-Esse seed cria um usuario de teste. Nao use essas credenciais como conta final
-de producao.
+O backend cria as tabelas, os planos e o primeiro admin automaticamente quando
+sobe. Depois que conseguir entrar com o admin, remova `BOOTSTRAP_ADMIN_PASSWORD`
+do ambiente do Render ou troque por uma senha inutilizada.
 
 ## Teste rapido
 

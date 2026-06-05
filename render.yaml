@@ -15,6 +15,16 @@ services:
         generateValue: true
       - key: LLAMA_CLOUD_API_KEY
         sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_ADMIN_NAME
+        value: Admin StoneTag
+      - key: BOOTSTRAP_COMPANY_NAME
+        value: Cliente StoneTag
+      - key: BOOTSTRAP_PLAN_CODE
+        value: pro
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "60"
       - key: APP_LATEST_VERSION

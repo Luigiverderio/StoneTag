@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     app_latest_version: str = "1.0.0"
     app_minimum_version: str = "1.0.0"
     app_download_url: str = "https://github.com/luigiverderio/stonetag/releases/latest"
+    bootstrap_admin_email: str = ""
+    bootstrap_admin_password: str = ""
+    bootstrap_admin_name: str = "Admin StoneTag"
+    bootstrap_company_name: str = "Cliente StoneTag"
+    bootstrap_plan_code: str = "pro"
     cors_origins: str = (
         "http://localhost:1420,"
         "http://127.0.0.1:1420,"

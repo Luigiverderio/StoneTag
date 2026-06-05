@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.bootstrap import bootstrap_database
 from app.config import get_settings
 from app.database import Base, engine
 from app.routes import auth, extract, me, subscription, version
@@ -8,6 +9,7 @@ from app.routes import auth, extract, me, subscription, version
 
 Base.metadata.create_all(bind=engine)
 settings = get_settings()
+bootstrap_database(settings)
 
 app = FastAPI(title="StoneTag API", version="0.1.0")
 app.add_middleware(
