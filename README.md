@@ -63,6 +63,14 @@ O fluxo antigo por terminal foi preservado em:
 O frontend usa `http://127.0.0.1:8000` por padrao. Para trocar a URL em
 desenvolvimento, use `VITE_STONETAG_API_URL`.
 
+## Deploy da API no Render
+
+O backend FastAPI pode ser publicado no Render usando o `render.yaml` da raiz.
+Para producao, use um PostgreSQL externo no Neon e configure a connection string
+em `DATABASE_URL` no painel do Render.
+
+Veja o passo a passo em `docs/render.md`.
+
 ## Worker Local
 
 O worker fica em `worker/stonetag_worker/`. Ele deve ser chamado pelo futuro

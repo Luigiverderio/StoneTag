@@ -7,3 +7,4 @@ passlib[argon2]==1.7.4
 python-multipart==0.0.21
 llama-cloud==2.8.0
 email-validator==2.3.0
+psycopg2-binary==2.9.10

@@ -119,7 +119,7 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
   const [loading, setLoading] = useState(false);
   const serverLabel =
     backendStatus === "online"
-      ? "Servidor conectado"
+      ? "Servidor operacional"
       : backendStatus === "offline"
         ? "Servidor indisponível"
         : "Verificando servidor";
@@ -169,34 +169,54 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
   return (
     <main className="login-screen">
       <section className="login-brand">
-        <div className="login-logo-panel">
-          <img src={stoneTagLogo} alt="StoneTag" />
+        <div className="login-product">
+          <div className="login-logo-orb">
+            <img src={stoneTagLogo} alt="" />
+          </div>
+          <strong>StoneTag</strong>
         </div>
+
         <div className="login-copy">
           <p className="eyebrow">Aplicativo desktop</p>
-          <h1>StoneTag</h1>
-          <p className="login-subtitle">Renomeie fotos de etiquetas técnicas em poucos minutos.</p>
-          <p>Selecione as imagens, o StoneTag identifica o código e salva tudo organizado.</p>
+          <h1>
+            Renomeie etiquetas com <span>IA.</span>
+          </h1>
+          <p>Selecione as fotos. O StoneTag identifica o código e salva tudo organizado.</p>
         </div>
-        <div className="login-flow">
-          <span>1. Selecionar fotos</span>
-          <span>2. Processar etiquetas</span>
-          <span>3. Abrir pasta renomeada</span>
+
+        <div className="login-highlights">
+          <div>
+            <ImagePlus size={18} />
+            <span>Leitura automática</span>
+          </div>
+          <div>
+            <FolderOpen size={18} />
+            <span>Pasta organizada</span>
+          </div>
         </div>
       </section>
 
       <form className="login-card" onSubmit={submit}>
+        <div className="login-card-brand">
+          <div className="login-card-logo">
+            <img src={stoneTagLogo} alt="" />
+          </div>
+          <strong>StoneTag</strong>
+        </div>
+
         <div>
           <p className="eyebrow">Acesso</p>
-          <h2>Entrar no StoneTag</h2>
-          <span>Use o e-mail cadastrado para acessar o processamento.</span>
+          <h2>Bem-vindo de volta</h2>
+          <span>Acesse sua conta para processar fotos.</span>
         </div>
 
         <label>
-          <span>E-mail</span>
+          <span>E-mail da conta</span>
           <input
             autoComplete="email"
             placeholder="email@empresa.com.br"
+            required
+            type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -206,6 +226,7 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
           <span>Senha</span>
           <input
             autoComplete="current-password"
+            required
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -221,7 +242,7 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
 
         <button className="primary-button" disabled={loading} type="submit">
           {loading ? <Loader2 className="spin" size={18} /> : <ShieldCheck size={18} />}
-          Entrar
+          Entrar no painel
         </button>
 
         <div className="backend-status">
@@ -254,7 +275,9 @@ function Shell({
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-logo">
-          <div className="brand-mark small">S</div>
+          <div className="sidebar-logo-mark">
+            <img src={stoneTagLogo} alt="" />
+          </div>
           <div>
             <strong>StoneTag</strong>
             <span>Desktop</span>
