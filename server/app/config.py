@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     app_latest_version: str = "1.0.0"
     app_minimum_version: str = "1.0.0"
     app_download_url: str = "https://github.com/luigiverderio/stonetag/releases/latest"
+    enable_api_docs: bool = True
     bootstrap_admin_email: str = ""
     bootstrap_admin_password: str = ""
     bootstrap_admin_name: str = "Admin StoneTag"

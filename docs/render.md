@@ -30,6 +30,8 @@ Preencha no dashboard do Render as variaveis marcadas como segredo:
 - `BOOTSTRAP_ADMIN_PASSWORD`: senha temporaria forte para o primeiro admin.
 
 O `SECRET_KEY` e gerado pelo proprio Render no primeiro deploy.
+Enquanto `ENABLE_API_DOCS=true`, `/docs`, `/redoc` e `/openapi.json` ficam
+publicos. Troque para `false` quando quiser fechar a documentacao da API.
 
 ## Primeiro deploy
 

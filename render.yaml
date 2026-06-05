@@ -33,6 +33,8 @@ services:
         value: "1.0.0"
       - key: APP_DOWNLOAD_URL
         value: https://github.com/luigiverderio/stonetag/releases/latest
+      - key: ENABLE_API_DOCS
+        value: "true"
       - key: CORS_ORIGINS
         value: http://localhost:1420,http://127.0.0.1:1420,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost
       - key: CORS_ORIGIN_REGEX
