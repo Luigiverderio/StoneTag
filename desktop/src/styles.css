@@ -290,6 +290,74 @@ p {
   font-family: inherit;
 }
 
+.update-screen {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 40px;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(59, 130, 246, 0.18), transparent 34%),
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+    #030712;
+  background-size: auto, 96px 96px, 96px 96px, auto;
+}
+
+.update-card {
+  display: grid;
+  gap: 28px;
+  width: min(560px, 100%);
+  border: 1px solid rgba(71, 85, 105, 0.52);
+  border-radius: 26px;
+  padding: 44px;
+  background: rgba(15, 23, 42, 0.94);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.44);
+}
+
+.update-card h1 {
+  margin: 8px 0 12px;
+  font-size: 34px;
+  line-height: 1.12;
+}
+
+.update-card p {
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(59, 130, 246, 0.38);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background:
+    linear-gradient(90deg, rgba(37, 99, 235, 0.18), rgba(15, 23, 42, 0.74)),
+    #111827;
+}
+
+.login-card .update-banner {
+  margin-bottom: 0;
+}
+
+.update-banner strong,
+.update-banner span {
+  display: block;
+}
+
+.update-banner strong {
+  color: #f8fafc;
+}
+
+.update-banner span {
+  margin-top: 3px;
+  color: #bfdbfe;
+  font-size: 13px;
+}
+
 .status-dot {
   width: 9px;
   height: 9px;

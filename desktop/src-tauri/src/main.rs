@@ -75,6 +75,11 @@ fn default_output_dir() -> String {
 }
 
 #[tauri::command]
+fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
 fn select_images() -> Vec<String> {
     rfd::FileDialog::new()
         .add_filter("Imagens", &["jpg", "jpeg", "png"])
@@ -96,6 +101,39 @@ fn select_output_dir(current_dir: Option<String>) -> Option<String> {
     dialog
         .pick_folder()
         .map(|path| path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("URL de atualizacao invalida.".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = Command::new("rundll32");
+        command.arg("url.dll,FileProtocolHandler").arg(&url);
+        command
+    };
+
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = Command::new("open");
+        command.arg(&url);
+        command
+    };
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = {
+        let mut command = Command::new("xdg-open");
+        command.arg(&url);
+        command
+    };
+
+    command
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Nao foi possivel abrir a atualizacao: {error}"))
 }
 
 #[tauri::command]
@@ -200,8 +238,10 @@ async fn process_images(payload: ProcessImagesPayload) -> Result<Vec<WorkerEvent
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            app_version,
             default_output_dir,
             open_path,
+            open_url,
             process_images,
             select_images,
             select_output_dir

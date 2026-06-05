@@ -1,6 +1,6 @@
 [package]
 name = "stonetag-desktop"
-version = "0.1.0"
+version = "1.0.0"
 description = "StoneTag desktop app"
 authors = ["StoneTag"]
 edition = "2021"

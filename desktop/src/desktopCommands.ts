@@ -32,6 +32,13 @@ export async function defaultOutputDir() {
   return invoke<string>("default_output_dir");
 }
 
+export async function getInstalledAppVersion() {
+  if (!window.__TAURI_INTERNALS__) {
+    return "dev";
+  }
+  return invoke<string>("app_version");
+}
+
 export async function selectImages() {
   ensureTauri();
   return invoke<string[]>("select_images");
@@ -45,6 +52,14 @@ export async function selectOutputDir(currentDir?: string) {
 export async function openOutputDir(path: string) {
   ensureTauri();
   return invoke<void>("open_path", { path });
+}
+
+export async function openExternalUrl(url: string) {
+  if (!window.__TAURI_INTERNALS__) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  return invoke<void>("open_url", { url });
 }
 
 export async function processImagesWithWorker(params: {

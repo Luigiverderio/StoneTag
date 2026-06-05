@@ -5,6 +5,9 @@ LlamaCloud.
 
 ## Rodar localmente
 
+O backend nao aceita banco SQLite/local. Mesmo em desenvolvimento, configure
+`DATABASE_URL` em `server/.env` apontando para Neon/Postgres.
+
 Pelo script na raiz:
 
 ```powershell
@@ -18,7 +21,7 @@ cd server
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## Seed local
+## Seed no banco configurado
 
 ```powershell
 cd server

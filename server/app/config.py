@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +9,8 @@ SERVER_DIR = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    database_url: str = "sqlite:///./data/stonetag.db"
+    database_url: str
+    allow_sqlite_database: bool = False
     secret_key: str = "dev-secret-change-me"
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
@@ -43,6 +45,26 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        database_url = value.strip()
+        if not database_url:
+            raise ValueError("DATABASE_URL e obrigatoria e deve apontar para o Neon/Postgres.")
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace("postgres://", "postgresql://", 1)
+        return database_url
+
+    @model_validator(mode="after")
+    def validate_database_url(self) -> "Settings":
+        if self.database_url.startswith("sqlite"):
+            if self.allow_sqlite_database:
+                return self
+            raise ValueError("SQLite/local database nao e permitido. Use uma DATABASE_URL do Neon/Postgres.")
+        if not self.database_url.startswith(("postgresql://", "postgresql+psycopg2://")):
+            raise ValueError("DATABASE_URL deve usar PostgreSQL remoto, por exemplo postgresql://...")
+        return self
 
 
 @lru_cache

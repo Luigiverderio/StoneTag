@@ -30,6 +30,8 @@ htmlcov/
 node_modules/
 desktop/node_modules/
 desktop/dist/
+admin/dist/
+admin/.tmp/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
 

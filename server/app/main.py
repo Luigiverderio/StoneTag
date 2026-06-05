@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.bootstrap import bootstrap_database
 from app.config import get_settings
 from app.database import Base, engine
-from app.routes import auth, extract, me, subscription, version
+from app.routes import admin, auth, extract, me, subscription, version
 
 
 Base.metadata.create_all(bind=engine)
@@ -32,6 +32,7 @@ app.include_router(me.router)
 app.include_router(subscription.router)
 app.include_router(extract.router)
 app.include_router(version.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")

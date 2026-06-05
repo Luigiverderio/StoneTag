@@ -2,6 +2,7 @@ import {
   AlertCircle,
   CheckCircle2,
   CreditCard,
+  Download,
   FolderOpen,
   Gauge,
   ImagePlus,
@@ -19,6 +20,8 @@ import { API_BASE_URL, checkHealth, getMe, getSubscription, getVersion, login } 
 import stoneTagLogo from "./assets/stonetag-logo.png";
 import {
   defaultOutputDir,
+  getInstalledAppVersion,
+  openExternalUrl,
   openOutputDir,
   processImagesWithWorker,
   selectImages,
@@ -35,12 +38,77 @@ type Session = {
   subscription: Subscription;
 };
 
+type UpdateState = {
+  installedVersion: string;
+  latestVersion: string;
+  minimumVersion: string;
+  downloadUrl: string;
+  updateAvailable: boolean;
+  updateRequired: boolean;
+};
+
 const pageLabels: Record<PageKey, string> = {
   dashboard: "Dashboard",
   process: "Processar",
   subscription: "Assinatura",
   settings: "Configuracoes"
 };
+
+function parseVersion(version: string) {
+  return version
+    .split(/[^\d]+/)
+    .filter(Boolean)
+    .map((part) => Number(part));
+}
+
+function compareVersions(current: string, target: string) {
+  if (current === "dev") {
+    return 0;
+  }
+
+  const currentParts = parseVersion(current);
+  const targetParts = parseVersion(target);
+  const length = Math.max(currentParts.length, targetParts.length);
+
+  if (length === 0) {
+    return 0;
+  }
+
+  for (let index = 0; index < length; index += 1) {
+    const currentPart = currentParts[index] ?? 0;
+    const targetPart = targetParts[index] ?? 0;
+    if (currentPart > targetPart) {
+      return 1;
+    }
+    if (currentPart < targetPart) {
+      return -1;
+    }
+  }
+
+  return 0;
+}
+
+function buildUpdateState(version: VersionInfo | undefined, installedVersion: string): UpdateState | undefined {
+  if (!version) {
+    return undefined;
+  }
+
+  return {
+    installedVersion,
+    latestVersion: version.latest_version,
+    minimumVersion: version.minimum_version,
+    downloadUrl: version.download_url,
+    updateAvailable: compareVersions(installedVersion, version.latest_version) < 0,
+    updateRequired: compareVersions(installedVersion, version.minimum_version) < 0
+  };
+}
+
+async function openUpdateDownload(downloadUrl: string) {
+  if (!downloadUrl) {
+    return;
+  }
+  await openExternalUrl(downloadUrl);
+}
 
 function timeNow() {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -111,7 +179,57 @@ function SidebarButton({
   );
 }
 
-function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
+function UpdateBanner({ updateState }: { updateState?: UpdateState }) {
+  if (!updateState?.updateAvailable || updateState.updateRequired) {
+    return null;
+  }
+
+  return (
+    <div className="update-banner">
+      <div>
+        <strong>Atualizacao disponivel</strong>
+        <span>
+          Versao instalada {updateState.installedVersion}. Nova versao {updateState.latestVersion}.
+        </span>
+      </div>
+      <button className="secondary-button compact" type="button" onClick={() => openUpdateDownload(updateState.downloadUrl)}>
+        <Download size={18} />
+        Baixar
+      </button>
+    </div>
+  );
+}
+
+function RequiredUpdateScreen({ updateState }: { updateState: UpdateState }) {
+  return (
+    <main className="update-screen">
+      <section className="update-card">
+        <div className="login-card-brand">
+          <div className="login-card-logo">
+            <img src={stoneTagLogo} alt="" />
+          </div>
+          <strong>StoneTag</strong>
+        </div>
+
+        <div>
+          <p className="eyebrow">Atualizacao obrigatoria</p>
+          <h1>Instale a versao mais recente para continuar.</h1>
+          <p>
+            Esta versao instalada ({updateState.installedVersion}) esta abaixo da versao minima permitida (
+            {updateState.minimumVersion}).
+          </p>
+        </div>
+
+        <button className="primary-button" type="button" onClick={() => openUpdateDownload(updateState.downloadUrl)}>
+          <Download size={20} />
+          Baixar atualizacao
+        </button>
+      </section>
+    </main>
+  );
+}
+
+function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => void; updateState?: UpdateState }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -240,6 +358,8 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
           </div>
         ) : null}
 
+        <UpdateBanner updateState={updateState} />
+
         <button className="primary-button" disabled={loading} type="submit">
           {loading ? <Loader2 className="spin" size={18} /> : <ShieldCheck size={18} />}
           Entrar no painel
@@ -257,6 +377,7 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
 function Shell({
   session,
   version,
+  updateState,
   activePage,
   onPageChange,
   onLogout,
@@ -264,6 +385,7 @@ function Shell({
 }: {
   session: Session;
   version?: VersionInfo;
+  updateState?: UpdateState;
   activePage: PageKey;
   onPageChange: (page: PageKey) => void;
   onLogout: () => void;
@@ -347,9 +469,11 @@ function Shell({
             </div>
             <Badge kind="plan">Plano {session.subscription.plan_name}</Badge>
             <Badge kind="success">Assinatura ativa</Badge>
-            {version ? <Badge kind="neutral">v{version.latest_version}</Badge> : null}
+            {updateState ? <Badge kind="neutral">v{updateState.installedVersion}</Badge> : null}
           </div>
         </header>
+
+        <UpdateBanner updateState={updateState} />
 
         {children}
       </main>
@@ -723,7 +847,7 @@ function SubscriptionPage({ subscription, onRefresh }: { subscription: Subscript
   );
 }
 
-function SettingsPage({ version }: { version?: VersionInfo }) {
+function SettingsPage({ version, updateState }: { version?: VersionInfo; updateState?: UpdateState }) {
   return (
     <div className="page-stack">
       <Card>
@@ -735,13 +859,33 @@ function SettingsPage({ version }: { version?: VersionInfo }) {
           </div>
           <div>
             <span>Versao instalada</span>
-            <strong>{version?.latest_version ?? "1.0.0"}</strong>
+            <strong>{updateState?.installedVersion ?? "dev"}</strong>
           </div>
           <div>
-            <span>Download</span>
-            <strong>{version?.download_url ?? "Nao configurado"}</strong>
+            <span>Ultima versao</span>
+            <strong>{version?.latest_version ?? "Nao configurado"}</strong>
+          </div>
+          <div>
+            <span>Versao minima</span>
+            <strong>{version?.minimum_version ?? "Nao configurado"}</strong>
+          </div>
+          <div>
+            <span>Atualizacoes</span>
+            <strong>
+              {updateState?.updateRequired
+                ? "Atualizacao obrigatoria"
+                : updateState?.updateAvailable
+                  ? "Atualizacao disponivel"
+                  : "App atualizado"}
+            </strong>
           </div>
         </div>
+        {version?.download_url ? (
+          <button className="secondary-button compact" type="button" onClick={() => openUpdateDownload(version.download_url)}>
+            <Download size={18} />
+            Baixar atualizacao
+          </button>
+        ) : null}
       </Card>
     </div>
   );
@@ -750,11 +894,15 @@ function SettingsPage({ version }: { version?: VersionInfo }) {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [version, setVersion] = useState<VersionInfo | undefined>();
+  const [installedVersion, setInstalledVersion] = useState("dev");
   const [activePage, setActivePage] = useState<PageKey>("dashboard");
 
   useEffect(() => {
     getVersion().then(setVersion).catch(() => setVersion(undefined));
+    getInstalledAppVersion().then(setInstalledVersion).catch(() => setInstalledVersion("dev"));
   }, []);
+
+  const updateState = useMemo(() => buildUpdateState(version, installedVersion), [installedVersion, version]);
 
   const content = useMemo(() => {
     if (!session) {
@@ -787,17 +935,22 @@ export default function App() {
       );
     }
 
-    return <SettingsPage version={version} />;
-  }, [activePage, session, version]);
+    return <SettingsPage version={version} updateState={updateState} />;
+  }, [activePage, session, updateState, version]);
+
+  if (updateState?.updateRequired) {
+    return <RequiredUpdateScreen updateState={updateState} />;
+  }
 
   if (!session) {
-    return <LoginPage onLogin={setSession} />;
+    return <LoginPage onLogin={setSession} updateState={updateState} />;
   }
 
   return (
     <Shell
       activePage={activePage}
       session={session}
+      updateState={updateState}
       version={version}
       onLogout={() => {
         setSession(null);
