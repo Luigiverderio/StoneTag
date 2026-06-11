@@ -361,6 +361,7 @@ p {
 .status-dot {
   width: 9px;
   height: 9px;
+  flex: 0 0 9px;
   border-radius: 50%;
   background: #64748b;
 }
@@ -373,19 +374,34 @@ p {
   background: #ef4444;
 }
 
+.backend-status.warming {
+  color: #fbbf24;
+  border-top-color: rgba(251, 191, 36, 0.2);
+}
+
+.backend-status.online {
+  color: #4ade80;
+}
+
+.backend-status.offline {
+  color: #f87171;
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 28px 20px;
+  gap: 20px;
+  padding: 24px 16px;
   border-right: 1px solid #1e293b;
   background: rgba(11, 17, 32, 0.94);
+  overflow-y: auto;
 }
 
 .sidebar-logo {
@@ -445,20 +461,54 @@ p {
   display: grid;
   gap: 10px;
   margin-top: auto;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid #334155;
   border-radius: 14px;
   background: #111827;
 }
 
+.sidebar-account-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sidebar-account-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-account-info strong {
+  display: block;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-account-info span {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
 .avatar {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
   border-radius: 50%;
   background: #334155;
   font-weight: 900;
+  font-size: 14px;
 }
 
 .account-plan {
@@ -468,8 +518,9 @@ p {
 }
 
 .main-content {
-  padding: 28px;
-  overflow: hidden;
+  padding: 24px 28px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .top-header {
@@ -478,22 +529,31 @@ p {
   justify-content: space-between;
   gap: 20px;
   margin-bottom: 20px;
-  padding: 22px 24px;
+  padding: 18px 24px;
   border: 1px solid #334155;
   border-radius: 14px;
   background: rgba(30, 41, 59, 0.82);
+  flex-wrap: wrap;
 }
 
 .top-header h1 {
-  margin: 4px 0;
-  font-size: 30px;
+  margin: 4px 0 0;
+  font-size: 26px;
+}
+
+.top-header > div > span {
+  display: block;
+  font-size: 12px;
+  color: #475569;
+  margin-top: 2px;
 }
 
 .header-right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
   min-width: 0;
 }
 
@@ -532,11 +592,12 @@ p {
 
 .usage-pill {
   display: grid;
-  gap: 8px;
-  min-width: 190px;
+  gap: 6px;
+  min-width: 160px;
+  max-width: 220px;
   color: #bfdbfe;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .usage-track,

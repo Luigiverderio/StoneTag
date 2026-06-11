@@ -233,31 +233,34 @@ function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => vo
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+  const [backendStatus, setBackendStatus] = useState<"checking" | "warming" | "online" | "offline">("checking");
   const [loading, setLoading] = useState(false);
-  const serverLabel =
-    backendStatus === "online"
-      ? "Servidor operacional"
-      : backendStatus === "offline"
-        ? "Servidor indisponível"
-        : "Verificando servidor";
 
   useEffect(() => {
     let active = true;
+
+    // Após 5s sem resposta, considera que está no cold start
+    const warmingTimer = setTimeout(() => {
+      if (active) setBackendStatus("warming");
+    }, 5000);
+
     checkHealth()
       .then(() => {
         if (active) {
+          clearTimeout(warmingTimer);
           setBackendStatus("online");
         }
       })
       .catch(() => {
         if (active) {
+          clearTimeout(warmingTimer);
           setBackendStatus("offline");
         }
       });
 
     return () => {
       active = false;
+      clearTimeout(warmingTimer);
     };
   }, []);
 
@@ -365,9 +368,23 @@ function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => vo
           Entrar no painel
         </button>
 
-        <div className="backend-status">
-          <span className={`status-dot ${backendStatus}`} />
-          <span>{serverLabel}</span>
+        <div className={`backend-status ${backendStatus}`}>
+          {backendStatus === "warming" ? (
+            <>
+              <Loader2 className="spin" size={14} />
+              <span>Servidor inicializando, aguarde ~40s...</span>
+            </>
+          ) : backendStatus === "checking" ? (
+            <>
+              <span className="status-dot" />
+              <span>Verificando servidor</span>
+            </>
+          ) : (
+            <>
+              <span className={`status-dot ${backendStatus}`} />
+              <span>{backendStatus === "online" ? "Servidor operacional" : "Servidor indisponível"}</span>
+            </>
+          )}
         </div>
       </form>
     </main>
@@ -434,14 +451,15 @@ function Shell({
         </nav>
 
         <div className="sidebar-account">
-          <div className="avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
-          <div>
-            <strong>{session.user.name}</strong>
-            <span>{session.user.email}</span>
+          <div className="sidebar-account-user">
+            <div className="avatar">{session.user.name.slice(0, 1).toUpperCase()}</div>
+            <div className="sidebar-account-info">
+              <strong>{session.user.name}</strong>
+              <span>{session.user.email}</span>
+            </div>
           </div>
           <div className="account-plan">
-            {session.subscription.plan_name} | {session.subscription.used_images}/
-            {session.subscription.monthly_image_limit}
+            {session.subscription.plan_name} · {session.subscription.used_images}/{session.subscription.monthly_image_limit}
           </div>
           <button className="ghost-button" type="button" onClick={onLogout}>
             <LogOut size={17} />
