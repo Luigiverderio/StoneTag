@@ -1,0 +1,30 @@
+# Compila o instalador do StoneTag quando uma tag vX.Y.Z sobe.
+# Antes da tag, crie a release em rascunho com o stonetag-worker.exe anexado
+# (gerado por scripts/build/build_worker.bat).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VITE_STONETAG_API_URL: https://stonetag.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixar worker
+        run: gh release download ${{ github.ref_name }} --pattern stonetag-worker.exe --dir desktop/src-tauri/binaries
+      - name: Compilar instalador
+        working-directory: desktop
+        run: |
+          npm ci
+          npx tauri build --bundles nsis
+      - name: Anexar na release
+        shell: bash
+        run: gh release upload "${{ github.ref_name }}" desktop/src-tauri/target/release/bundle/nsis/*.exe --clobber
