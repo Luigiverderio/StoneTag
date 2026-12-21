@@ -2,13 +2,17 @@
 
 use std::{
     env,
-    io::Write,
+    io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tauri::ipc::Channel;
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 #[derive(Debug, Deserialize)]
 struct ProcessImagesPayload {
@@ -18,13 +22,72 @@ struct ProcessImagesPayload {
     access_token: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 struct WorkerEvent {
     #[serde(flatten)]
     data: Value,
 }
 
-fn find_project_root() -> Result<PathBuf, String> {
+enum WorkerCommand {
+    Sidecar(PathBuf),
+    Python { python: String, root: PathBuf },
+}
+
+fn is_valid_executable(path: &Path) -> bool {
+    let big_enough = std::fs::metadata(path)
+        .map(|meta| meta.is_file() && meta.len() >= 64)
+        .unwrap_or(false);
+    if !big_enough {
+        return false;
+    }
+
+    // Em Windows, um .exe valido comeca com a assinatura "MZ" (0x4D 0x5A).
+    // Sem essa checagem, um arquivo vazio ou corrompido passaria e o spawn
+    // falharia com "%1 nao e um aplicativo Win32 valido" (os error 193).
+    #[cfg(target_os = "windows")]
+    {
+        match std::fs::File::open(path) {
+            Ok(mut file) => {
+                let mut magic = [0u8; 2];
+                file.read_exact(&mut magic).is_ok() && &magic == b"MZ"
+            }
+            Err(_) => false,
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        true
+    }
+}
+
+fn find_worker_command() -> Result<WorkerCommand, String> {
+    if let Ok(exe) = env::current_exe() {
+        if let Some(exe_dir) = exe.parent() {
+            for candidate in [
+                exe_dir.join("stonetag-worker.exe"),
+                exe_dir.join("resources").join("stonetag-worker.exe"),
+            ] {
+                if is_valid_executable(&candidate) {
+                    return Ok(WorkerCommand::Sidecar(candidate));
+                }
+            }
+        }
+    }
+
+    if let Ok(worker_exe) = env::var("STONETAG_WORKER_EXE") {
+        let path = PathBuf::from(&worker_exe);
+        if is_valid_executable(&path) {
+            return Ok(WorkerCommand::Sidecar(path));
+        }
+    }
+
+    let project_root = find_dev_project_root()?;
+    let python = dev_python_executable(&project_root);
+    Ok(WorkerCommand::Python { python, root: project_root })
+}
+
+fn find_dev_project_root() -> Result<PathBuf, String> {
     if let Ok(root) = env::var("STONETAG_PROJECT_ROOT") {
         let path = PathBuf::from(root);
         if path.join("worker").join("stonetag_worker").join("main.py").exists() {
@@ -49,10 +112,13 @@ fn find_project_root() -> Result<PathBuf, String> {
                 .join("main.py")
                 .exists()
         })
-        .ok_or_else(|| "Nao encontrei a raiz do projeto StoneTag para executar o worker.".to_string())
+        .ok_or_else(|| {
+            "Worker nao encontrado. Instale o app corretamente ou configure STONETAG_WORKER_EXE."
+                .to_string()
+        })
 }
 
-fn python_executable(project_root: &Path) -> String {
+fn dev_python_executable(project_root: &Path) -> String {
     if let Ok(python) = env::var("STONETAG_WORKER_PYTHON") {
         return python;
     }
@@ -63,6 +129,40 @@ fn python_executable(project_root: &Path) -> String {
     }
 
     "python".to_string()
+}
+
+fn build_worker_process(worker_command: &WorkerCommand) -> Result<std::process::Child, String> {
+    match worker_command {
+        WorkerCommand::Sidecar(exe_path) => {
+            let mut cmd = Command::new(exe_path);
+            cmd.stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            #[cfg(target_os = "windows")]
+            {
+                use std::os::windows::process::CommandExt;
+                cmd.creation_flags(CREATE_NO_WINDOW);
+            }
+            cmd.spawn()
+                .map_err(|error| format!("Nao foi possivel iniciar o worker: {error}"))
+        }
+        WorkerCommand::Python { python, root } => {
+            let mut cmd = Command::new(python);
+            cmd.arg("-m")
+                .arg("worker.stonetag_worker")
+                .current_dir(root)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            #[cfg(target_os = "windows")]
+            {
+                use std::os::windows::process::CommandExt;
+                cmd.creation_flags(CREATE_NO_WINDOW);
+            }
+            cmd.spawn()
+                .map_err(|error| format!("Nao foi possivel iniciar o worker Python: {error}"))
+        }
+    }
 }
 
 fn default_output_path() -> PathBuf {
@@ -115,6 +215,10 @@ fn open_url(url: String) -> Result<(), String> {
     let mut command = {
         let mut command = Command::new("rundll32");
         command.arg("url.dll,FileProtocolHandler").arg(&url);
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
         command
     };
 
@@ -149,6 +253,10 @@ fn open_path(path: String) -> Result<(), String> {
     let mut command = {
         let mut command = Command::new("explorer");
         command.arg(path);
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
         command
     };
 
@@ -172,13 +280,15 @@ fn open_path(path: String) -> Result<(), String> {
         .map_err(|error| format!("Nao foi possivel abrir a pasta: {error}"))
 }
 
-fn process_images_blocking(payload: ProcessImagesPayload) -> Result<Vec<WorkerEvent>, String> {
+fn run_worker_streaming(
+    payload: ProcessImagesPayload,
+    on_event: Channel<WorkerEvent>,
+) -> Result<(), String> {
     if payload.images.is_empty() {
         return Err("Nenhuma imagem selecionada.".to_string());
     }
 
-    let project_root = find_project_root()?;
-    let python = python_executable(&project_root);
+    let worker_command = find_worker_command()?;
     let output_dir = PathBuf::from(&payload.output_dir);
     std::fs::create_dir_all(&output_dir)
         .map_err(|error| format!("Nao foi possivel criar a pasta de saida: {error}"))?;
@@ -191,48 +301,81 @@ fn process_images_blocking(payload: ProcessImagesPayload) -> Result<Vec<WorkerEv
         "access_token": payload.access_token,
     });
 
-    let mut child = Command::new(python)
-        .arg("-m")
-        .arg("worker.stonetag_worker.main")
-        .current_dir(project_root)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("Nao foi possivel iniciar o worker Python: {error}"))?;
+    let mut child = build_worker_process(&worker_command)?;
 
     {
         let stdin = child
             .stdin
             .as_mut()
-            .ok_or_else(|| "Nao foi possivel escrever no worker Python.".to_string())?;
+            .ok_or_else(|| "Nao foi possivel escrever no worker.".to_string())?;
         writeln!(stdin, "{message}")
             .map_err(|error| format!("Nao foi possivel enviar imagens ao worker: {error}"))?;
     }
 
-    let output = child
-        .wait_with_output()
-        .map_err(|error| format!("Worker Python falhou ao finalizar: {error}"))?;
+    // Close stdin so the worker's `for line in sys.stdin` loop exits after the single message.
+    drop(child.stdin.take());
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let mut events = Vec::new();
-    for line in stdout.lines().filter(|line| !line.trim().is_empty()) {
-        let data: Value = serde_json::from_str(line)
-            .map_err(|error| format!("Evento invalido do worker: {error}. Linha: {line}"))?;
-        events.push(WorkerEvent { data });
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Worker sem stdout.".to_string())?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| "Worker sem stderr.".to_string())?;
+
+    let stderr_handle = std::thread::spawn(move || {
+        let mut buffer = String::new();
+        let _ = BufReader::new(stderr).read_to_string(&mut buffer);
+        buffer
+    });
+
+    for line in BufReader::new(stdout).lines() {
+        let line = line.map_err(|error| format!("Erro lendo worker: {error}"))?;
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        match serde_json::from_str::<Value>(trimmed) {
+            Ok(data) => {
+                let _ = on_event.send(WorkerEvent { data });
+            }
+            Err(error) => {
+                let _ = on_event.send(WorkerEvent {
+                    data: serde_json::json!({
+                        "type": "error",
+                        "message": format!("Linha invalida do worker: {error}. Linha: {trimmed}"),
+                    }),
+                });
+            }
+        }
     }
 
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("Worker Python encerrou com erro: {stderr}"));
+    let status = child
+        .wait()
+        .map_err(|error| format!("Worker falhou ao finalizar: {error}"))?;
+
+    let stderr_text = stderr_handle.join().unwrap_or_default();
+
+    if !status.success() {
+        let detail = if stderr_text.trim().is_empty() {
+            format!("codigo {}", status.code().unwrap_or(-1))
+        } else {
+            stderr_text.trim().to_string()
+        };
+        return Err(format!("Worker encerrou com erro: {detail}"));
     }
 
-    Ok(events)
+    Ok(())
 }
 
 #[tauri::command]
-async fn process_images(payload: ProcessImagesPayload) -> Result<Vec<WorkerEvent>, String> {
-    tauri::async_runtime::spawn_blocking(move || process_images_blocking(payload))
+async fn process_images(
+    payload: ProcessImagesPayload,
+    on_event: Channel<WorkerEvent>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || run_worker_streaming(payload, on_event))
         .await
         .map_err(|error| format!("Worker task falhou: {error}"))?
 }

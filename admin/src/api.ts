@@ -57,6 +57,10 @@ async function requestJson<T>(path: string, options: RequestOptions = {}): Promi
     throw new Error(await parseError(response));
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return response.json() as Promise<T>;
 }
 
@@ -80,6 +84,13 @@ export function createCompany(token: string, payload: CompanyCreate) {
     method: "POST",
     token,
     body: JSON.stringify(payload)
+  });
+}
+
+export function deleteCompany(token: string, companyId: number) {
+  return requestJson<void>(`/admin/companies/${companyId}`, {
+    method: "DELETE",
+    token
   });
 }
 
@@ -111,6 +122,13 @@ export function resetUserPassword(token: string, userId: number, password: strin
   });
 }
 
+export function deleteUser(token: string, userId: number) {
+  return requestJson<void>(`/admin/users/${userId}`, {
+    method: "DELETE",
+    token
+  });
+}
+
 export function listPlans(token: string) {
   return requestJson<AdminPlan[]>("/admin/plans", { token });
 }
@@ -128,6 +146,13 @@ export function updatePlan(token: string, planId: number, payload: PlanUpdate) {
     method: "PATCH",
     token,
     body: JSON.stringify(payload)
+  });
+}
+
+export function deletePlan(token: string, planId: number) {
+  return requestJson<void>(`/admin/plans/${planId}`, {
+    method: "DELETE",
+    token
   });
 }
 

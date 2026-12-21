@@ -82,15 +82,6 @@ def altera_titulo(imagem_path, codigos_ja_processados=None, pasta_saida=PASTA_SA
         print("Codigo vazio na resposta do modelo.")
         return None
 
-    if codigos_ja_processados is not None and codigo in codigos_ja_processados:
-        print(f"Codigo encontrado: {codigo}")
-        print("Codigo ja processado, nao vou salvar outra copia.")
-        return {
-            "codigo": codigo,
-            "caminho_salvo": None,
-            "duplicada_por_codigo": True,
-        }
-
     caminho_saida = salvar_com_nome(imagem, codigo, pasta_saida)
     print(f"Codigo encontrado: {codigo}")
     print(f"Salvo em: {caminho_saida}")

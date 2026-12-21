@@ -31,6 +31,7 @@ def configurar_tesseract() -> None:
     candidatos = [
         pasta_base_aplicativo() / "tesseract" / "tesseract.exe",
         Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+        Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"),
     ]
 
     for candidato in candidatos:
@@ -46,7 +47,10 @@ def configurar_tesseract() -> None:
 
         return
 
-    pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    raise RuntimeError(
+        "Tesseract OCR nao encontrado. Instale em 'C:\\Program Files\\Tesseract-OCR' "
+        "ou empacote junto ao executavel."
+    )
 
 
 configurar_tesseract()

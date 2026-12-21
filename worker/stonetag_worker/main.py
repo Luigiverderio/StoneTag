@@ -16,6 +16,17 @@ def handle_message(payload: dict) -> None:
 
 
 def main() -> int:
+    # Garante UTF-8 na conversa com o app desktop. O lado Rust/Tauri sempre
+    # le e escreve em UTF-8. No Windows, stdin/stdout herdam a code page
+    # regional da maquina (ex.: cp1252), o que faz o Rust falhar com
+    # "stream did not contain valid UTF-8" e pode gerar OSError [Errno 22]
+    # ao escrever acentos (ex.: caminho de foto com "Area de Trabalho").
+    for stream in (sys.stdin, sys.stdout):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
     for line in sys.stdin:
         line = line.strip()
         if line == "":
@@ -28,7 +39,3 @@ def main() -> int:
             emit("error", message=str(exc))
 
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

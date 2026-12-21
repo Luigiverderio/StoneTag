@@ -2,6 +2,9 @@
 .env
 .env.*
 !.env.example
+*.env
+desktop/stonetag.key
+desktop/stonetag.key.pub
 
 # Python
 __pycache__/
@@ -59,9 +62,14 @@ server/data/*
 /dist/
 *.spec
 !scripts/build/StoneTag.spec
+!scripts/build/stonetag_worker.spec
+
+# Worker compilado (gerado por scripts/build/build_worker.bat antes do tauri build)
+desktop/src-tauri/binaries/stonetag-worker.exe
 
 # Pasta antiga travada/legada depois da migracao para server/
 backend/
 
 # Arquivos temporarios de debug
 icone_extraido_do_exe.png
+temp_extracted_*.png

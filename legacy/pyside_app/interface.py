@@ -1390,8 +1390,6 @@ class StoneTagApp(QMainWindow):
 
     def processar_imagens(self):
         salvas = 0
-        duplicadas = 0
-        codigos_processados = set()
 
         try:
             writer = QueueWriter(self.fila)
@@ -1422,21 +1420,15 @@ class StoneTagApp(QMainWindow):
                             self.fila.put(("progress", (indice, total)))
                             continue
 
-                        if codigo in codigos_processados:
-                            print(f"Codigo encontrado: {codigo}")
-                            print("Codigo ja processado, nao vou salvar outra copia.")
-                            duplicadas += 1
-                        else:
-                            caminho_salvo = salvar_com_nome(caminho_corrigido, codigo, self.pasta_saida)
-                            print(f"Codigo encontrado: {codigo}")
-                            print(f"Salvo em: {caminho_salvo}")
-                            salvas += 1
-                            codigos_processados.add(codigo)
+                        caminho_salvo = salvar_com_nome(caminho_corrigido, codigo, self.pasta_saida)
+                        print(f"Codigo encontrado: {codigo}")
+                        print(f"Salvo em: {caminho_salvo}")
+                        salvas += 1
 
                         print()
                         self.fila.put(("progress", (indice, total)))
 
-                self.fila.put(("concluido", (salvas, duplicadas, len(self.imagens))))
+                self.fila.put(("concluido", (salvas, len(self.imagens))))
         except Exception as erro:
             self.fila.put(("erro", str(erro)))
         finally:
@@ -1466,12 +1458,12 @@ class StoneTagApp(QMainWindow):
                         self.assinatura[chave] = valor[chave]
                 self.atualizar_label_conta()
             elif tipo == "concluido":
-                salvas, duplicadas, total = valor
+                salvas, total = valor
                 self.fotos_processadas = total
                 self.total_fotos = total
                 self.atualizar_progresso()
                 self.status.setText(
-                    f"PROCESSAMENTO CONCLUÍDO: {salvas} salva(s), {duplicadas} duplicada(s)."
+                    f"PROCESSAMENTO CONCLUÍDO: {salvas} imagem(ns) salva(s)."
                 )
                 self.status.setStyleSheet(
                     "font-size: 16px; font-weight: 800; color: #ffffff; "
@@ -1480,7 +1472,7 @@ class StoneTagApp(QMainWindow):
                 QMessageBox.information(
                     self,
                     "StoneTag",
-                    f"Processamento concluído.\n\n{salvas} imagem(ns) salva(s).\n{duplicadas} duplicada(s).",
+                    f"Processamento concluído.\n\n{salvas} imagem(ns) salva(s).",
                 )
             elif tipo == "erro":
                 self.status.setText("Erro durante o processamento.")

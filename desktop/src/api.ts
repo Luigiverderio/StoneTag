@@ -1,4 +1,4 @@
-import type { ExtractResult, Subscription, User, VersionInfo } from "./types";
+import type { AdminCompany, AdminPlan, AdminUser, ExtractResult, Subscription, User, VersionInfo } from "./types";
 
 const DEFAULT_API_URL = "http://127.0.0.1:8000";
 
@@ -53,8 +53,8 @@ export async function login(email: string, password: string) {
   });
 }
 
-export async function checkHealth() {
-  return requestJson<{ ok: boolean }>("/health");
+export async function checkHealth(signal?: AbortSignal) {
+  return requestJson<{ ok: boolean }>("/health", signal ? { signal } : {});
 }
 
 export async function getMe(token: string) {
@@ -68,6 +68,70 @@ export async function getSubscription(token: string) {
 export async function getVersion() {
   return requestJson<VersionInfo>("/version");
 }
+
+// ── Admin ──────────────────────────────────────────────────────────────────
+
+export async function adminGetPlans(token: string) {
+  return requestJson<AdminPlan[]>("/admin/plans", { token });
+}
+
+export async function adminCreatePlan(token: string, data: { code: string; name: string; monthly_image_limit: number }) {
+  return requestJson<AdminPlan>("/admin/plans", {
+    method: "POST",
+    token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, is_active: true }),
+  });
+}
+
+export async function adminTogglePlan(token: string, planId: number, isActive: boolean) {
+  return requestJson<AdminPlan>(`/admin/plans/${planId}`, {
+    method: "PATCH",
+    token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_active: isActive }),
+  });
+}
+
+export async function adminGetCompanies(token: string) {
+  return requestJson<AdminCompany[]>("/admin/companies", { token });
+}
+
+export async function adminCreateCompany(token: string, name: string) {
+  return requestJson<AdminCompany>("/admin/companies", {
+    method: "POST",
+    token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function adminSetSubscription(token: string, companyId: number, planId: number, status: string) {
+  return requestJson<AdminCompany>(`/admin/companies/${companyId}/subscription`, {
+    method: "PATCH",
+    token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan_id: planId, status }),
+  });
+}
+
+export async function adminGetUsers(token: string) {
+  return requestJson<AdminUser[]>("/admin/users", { token });
+}
+
+export async function adminCreateUser(
+  token: string,
+  data: { company_id: number; email: string; password: string; name: string; role: string }
+) {
+  return requestJson<AdminUser>("/admin/users", {
+    method: "POST",
+    token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, is_active: true }),
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────
 
 export async function extractImage(file: File, token: string) {
   const formData = new FormData();

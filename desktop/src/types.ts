@@ -31,6 +31,43 @@ export type ExtractResult = {
   monthly_image_limit: number;
 };
 
+export type AdminPlan = {
+  id: number;
+  code: string;
+  name: string;
+  monthly_image_limit: number;
+  is_active: boolean;
+};
+
+export type AdminSubscriptionInfo = {
+  id: number;
+  plan_id: number;
+  plan_code: string;
+  plan_name: string;
+  monthly_image_limit: number;
+  status: string;
+  current_period: string;
+} | null;
+
+export type AdminCompany = {
+  id: number;
+  name: string;
+  created_at: string;
+  user_count: number;
+  subscription: AdminSubscriptionInfo;
+};
+
+export type AdminUser = {
+  id: number;
+  company_id: number;
+  company_name: string;
+  email: string;
+  name: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+};
+
 export type LogEntry = {
   id: string;
   fileName: string;

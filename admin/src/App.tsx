@@ -5,6 +5,9 @@ import {
   createCompany,
   createPlan,
   createUser,
+  deleteCompany,
+  deletePlan,
+  deleteUser,
   getMe,
   listCompanies,
   listPlans,
@@ -196,12 +199,14 @@ function CompaniesPage({
   companies,
   plans,
   onCreate,
-  onSubscriptionChange
+  onSubscriptionChange,
+  onDelete
 }: {
   companies: AdminCompany[];
   plans: AdminPlan[];
   onCreate: (name: string) => Promise<void>;
   onSubscriptionChange: (companyId: number, planId: number, status: "active" | "blocked" | "expired") => Promise<void>;
+  onDelete: (company: AdminCompany) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -215,6 +220,14 @@ function CompaniesPage({
     } finally {
       setSaving(false);
     }
+  }
+
+  async function deleteSelectedCompany(company: AdminCompany) {
+    const confirmed = window.confirm(`Excluir a empresa ${company.name}? Essa acao nao pode ser desfeita.`);
+    if (!confirmed) {
+      return;
+    }
+    await onDelete(company);
   }
 
   return (
@@ -249,6 +262,7 @@ function CompaniesPage({
                   <th>Plano atual</th>
                   <th>Status</th>
                   <th>Alterar plano</th>
+                  <th>Acoes</th>
                 </tr>
               </thead>
               <tbody>
@@ -268,6 +282,13 @@ function CompaniesPage({
                     <td>
                       <CompanyPlanEditor company={company} plans={plans} onSave={onSubscriptionChange} />
                     </td>
+                    <td className="action-cell">
+                      <div className="row-actions">
+                        <button className="small-button danger-button" type="button" onClick={() => deleteSelectedCompany(company)}>
+                          Excluir
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -284,7 +305,8 @@ function UsersPage({
   users,
   onCreate,
   onToggleActive,
-  onResetPassword
+  onResetPassword,
+  onDelete
 }: {
   companies: AdminCompany[];
   users: AdminUser[];
@@ -298,6 +320,7 @@ function UsersPage({
   }) => Promise<void>;
   onToggleActive: (user: AdminUser) => Promise<void>;
   onResetPassword: (user: AdminUser, password: string) => Promise<void>;
+  onDelete: (user: AdminUser) => Promise<void>;
 }) {
   const [companyId, setCompanyId] = useState<string>(String(companies[0]?.id ?? ""));
   const [email, setEmail] = useState("");
@@ -342,6 +365,14 @@ function UsersPage({
       return;
     }
     await onResetPassword(user, nextPassword);
+  }
+
+  async function deleteSelectedUser(user: AdminUser) {
+    const confirmed = window.confirm(`Excluir o usuario ${user.email}? Essa acao nao pode ser desfeita.`);
+    if (!confirmed) {
+      return;
+    }
+    await onDelete(user);
   }
 
   return (
@@ -423,6 +454,9 @@ function UsersPage({
                         <button className="small-button" type="button" onClick={() => resetPassword(user)}>
                           Resetar senha
                         </button>
+                        <button className="small-button danger-button" type="button" onClick={() => deleteSelectedUser(user)}>
+                          Excluir
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -438,10 +472,12 @@ function UsersPage({
 
 function PlanRow({
   plan,
-  onSave
+  onSave,
+  onDelete
 }: {
   plan: AdminPlan;
   onSave: (planId: number, payload: { code: string; name: string; monthly_image_limit: number; is_active: boolean }) => Promise<void>;
+  onDelete: (plan: AdminPlan) => Promise<void>;
 }) {
   const [code, setCode] = useState(plan.code);
   const [name, setName] = useState(plan.name);
@@ -463,6 +499,14 @@ function PlanRow({
     }
   }
 
+  async function deleteSelectedPlan() {
+    const confirmed = window.confirm(`Excluir o plano ${plan.name}? Essa acao nao pode ser desfeita.`);
+    if (!confirmed) {
+      return;
+    }
+    await onDelete(plan);
+  }
+
   return (
     <tr>
       <td>
@@ -480,10 +524,15 @@ function PlanRow({
           Ativo
         </label>
       </td>
-      <td>
-        <button className="small-button" disabled={saving} type="button" onClick={save}>
-          {saving ? "Salvando" : "Salvar"}
-        </button>
+      <td className="action-cell">
+        <div className="row-actions">
+          <button className="small-button" disabled={saving} type="button" onClick={save}>
+            {saving ? "Salvando" : "Salvar"}
+          </button>
+          <button className="small-button danger-button" type="button" onClick={deleteSelectedPlan}>
+            Excluir
+          </button>
+        </div>
       </td>
     </tr>
   );
@@ -492,11 +541,13 @@ function PlanRow({
 function PlansPage({
   plans,
   onCreate,
-  onSave
+  onSave,
+  onDelete
 }: {
   plans: AdminPlan[];
   onCreate: (payload: { code: string; name: string; monthly_image_limit: number; is_active: boolean }) => Promise<void>;
   onSave: (planId: number, payload: { code: string; name: string; monthly_image_limit: number; is_active: boolean }) => Promise<void>;
+  onDelete: (plan: AdminPlan) => Promise<void>;
 }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -560,7 +611,7 @@ function PlansPage({
                 <th>Acoes</th>
               </tr>
             </thead>
-            <tbody>{plans.map((plan) => <PlanRow key={plan.id} plan={plan} onSave={onSave} />)}</tbody>
+            <tbody>{plans.map((plan) => <PlanRow key={plan.id} plan={plan} onSave={onSave} onDelete={onDelete} />)}</tbody>
           </table>
         </div>
       </section>
@@ -792,6 +843,9 @@ export default function App() {
                 "Assinatura atualizada."
               )
             }
+            onDelete={(company) =>
+              runAction(() => deleteCompany(session.token, company.id), "Empresa excluida.")
+            }
           />
         ) : null}
 
@@ -806,6 +860,9 @@ export default function App() {
             onResetPassword={(user, password) =>
               runAction(() => resetUserPassword(session.token, user.id, password).then(() => undefined), "Senha atualizada.")
             }
+            onDelete={(user) =>
+              runAction(() => deleteUser(session.token, user.id), "Usuario excluido.")
+            }
           />
         ) : null}
 
@@ -814,6 +871,9 @@ export default function App() {
             plans={data.plans}
             onCreate={(payload) => runAction(() => createPlan(session.token, payload).then(() => undefined), "Plano criado.")}
             onSave={(planId, payload) => runAction(() => updatePlan(session.token, planId, payload).then(() => undefined), "Plano atualizado.")}
+            onDelete={(plan) =>
+              runAction(() => deletePlan(session.token, plan.id), "Plano excluido.")
+            }
           />
         ) : null}
 

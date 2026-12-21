@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { API_BASE_URL } from "./api";
 
@@ -19,6 +19,7 @@ export type WorkerEvent = {
   remaining_images?: number;
   monthly_image_limit?: number;
   total?: number;
+  index?: number;
 };
 
 function ensureTauri() {
@@ -66,15 +67,19 @@ export async function processImagesWithWorker(params: {
   images: string[];
   outputDir: string;
   accessToken: string;
+  onEvent: (event: WorkerEvent) => void;
 }) {
   ensureTauri();
-  return invoke<WorkerEvent[]>("process_images", {
+  const channel = new Channel<WorkerEvent>();
+  channel.onmessage = params.onEvent;
+  return invoke<void>("process_images", {
     payload: {
       type: "process_images",
       images: params.images,
       output_dir: params.outputDir,
       server_url: API_BASE_URL,
       access_token: params.accessToken
-    }
+    },
+    onEvent: channel
   });
 }

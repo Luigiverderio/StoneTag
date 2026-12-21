@@ -13,9 +13,9 @@ class Settings(BaseSettings):
     allow_sqlite_database: bool = False
     secret_key: str = "dev-secret-change-me"
     algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 43200  # 30 dias (login persistente no app desktop)
     llama_cloud_api_key: str = ""
-    app_latest_version: str = "1.0.0"
+    app_latest_version: str = "1.1.0"
     app_minimum_version: str = "1.0.0"
     app_download_url: str = "https://github.com/luigiverderio/stonetag/releases/latest"
     enable_api_docs: bool = True
@@ -29,6 +29,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:1420,"
         "http://localhost:5173,"
         "http://127.0.0.1:5173,"
+        "http://localhost:5174,"
+        "http://127.0.0.1:5174,"
         "tauri://localhost"
     )
     cors_origin_regex: str = (

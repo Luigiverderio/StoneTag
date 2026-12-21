@@ -4,9 +4,7 @@ import {
   CreditCard,
   Download,
   FolderOpen,
-  Gauge,
   ImagePlus,
-  LayoutDashboard,
   Loader2,
   LogOut,
   RefreshCw,
@@ -14,9 +12,9 @@ import {
   ShieldCheck,
   UploadCloud
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { API_BASE_URL, checkHealth, getMe, getSubscription, getVersion, login } from "./api";
+import { checkHealth, getMe, getSubscription, getVersion, login } from "./api";
 import stoneTagLogo from "./assets/stonetag-logo.png";
 import {
   defaultOutputDir,
@@ -30,7 +28,7 @@ import {
 import type { WorkerEvent } from "./desktopCommands";
 import type { LogEntry, Subscription, User, VersionInfo } from "./types";
 
-type PageKey = "dashboard" | "process" | "subscription" | "settings";
+type PageKey = "process" | "subscription" | "settings";
 
 type Session = {
   token: string;
@@ -48,11 +46,27 @@ type UpdateState = {
 };
 
 const pageLabels: Record<PageKey, string> = {
-  dashboard: "Dashboard",
   process: "Processar",
   subscription: "Assinatura",
   settings: "Configuracoes"
 };
+
+const subscriptionStatusLabels: Record<string, string> = {
+  active: "Ativo",
+  trialing: "Em teste",
+  past_due: "Atrasado",
+  canceled: "Cancelado",
+  incomplete: "Incompleto",
+  paused: "Pausado",
+  unpaid: "Nao pago"
+};
+
+function translateSubscriptionStatus(status: string) {
+  if (!status) {
+    return status;
+  }
+  return subscriptionStatusLabels[status.toLowerCase()] ?? status;
+}
 
 function parseVersion(version: string) {
   return version
@@ -137,29 +151,6 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
   return <section className={`card ${className}`}>{children}</section>;
 }
 
-function MetricCard({
-  title,
-  value,
-  subtitle,
-  icon
-}: {
-  title: string;
-  value: string;
-  subtitle: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Card className="metric-card">
-      <div className="metric-icon">{icon}</div>
-      <div>
-        <p className="muted">{title}</p>
-        <strong>{value}</strong>
-        <span>{subtitle}</span>
-      </div>
-    </Card>
-  );
-}
-
 function SidebarButton({
   icon,
   label,
@@ -233,59 +224,111 @@ function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => vo
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [backendStatus, setBackendStatus] = useState<"checking" | "warming" | "online" | "offline">("checking");
   const [loading, setLoading] = useState(false);
 
+  // "warming" = 60-second startup window; "ready" = normal operation
+  const [phase, setPhase] = useState<"warming" | "ready">("warming");
+  const [serverOnline, setServerOnline] = useState<boolean | null>(null);
+  const phaseRef = useRef<"warming" | "ready">("warming");
+  phaseRef.current = phase;
+
+  // Credentials submitted while still warming up — execute once warmup ends
+  const [pendingCreds, setPendingCreds] = useState<{ email: string; password: string } | null>(null);
+
+  const doLogin = useCallback(
+    async (loginEmail: string, loginPassword: string) => {
+      setError("");
+      setLoading(true);
+      try {
+        const tokenData = await login(loginEmail, loginPassword);
+        const [user, subscription] = await Promise.all([
+          getMe(tokenData.access_token),
+          getSubscription(tokenData.access_token)
+        ]);
+        onLogin({ token: tokenData.access_token, user, subscription });
+      } catch (err) {
+        if (err instanceof TypeError) {
+          setServerOnline(false);
+          setError("Servidor indisponível. Tente novamente.");
+        } else {
+          setError(err instanceof Error ? err.message : "Falha ao entrar.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [onLogin]
+  );
+
+  // Polling loop: every 6s during warmup, every 30s afterwards
   useEffect(() => {
-    let active = true;
+    let destroyed = false;
+    let pollHandle: ReturnType<typeof setTimeout>;
+    const WARMUP_MS = 60_000;
+    const POLL_WARMUP_MS = 6_000;
+    const POLL_READY_MS = 30_000;
 
-    // Após 5s sem resposta, considera que está no cold start
-    const warmingTimer = setTimeout(() => {
-      if (active) setBackendStatus("warming");
-    }, 5000);
+    // Hard 60-second warmup ceiling
+    const warmupTimer = setTimeout(() => {
+      if (!destroyed && phaseRef.current === "warming") {
+        setPhase("ready");
+      }
+    }, WARMUP_MS);
 
-    checkHealth()
-      .then(() => {
-        if (active) {
-          clearTimeout(warmingTimer);
-          setBackendStatus("online");
+    async function poll() {
+      if (destroyed) return;
+      const controller = new AbortController();
+      const killSignal = setTimeout(() => controller.abort(), 5_000);
+      try {
+        await checkHealth(controller.signal);
+        if (destroyed) return;
+        setServerOnline(true);
+        if (phaseRef.current === "warming") {
+          setPhase("ready"); // early exit from warmup
         }
-      })
-      .catch(() => {
-        if (active) {
-          clearTimeout(warmingTimer);
-          setBackendStatus("offline");
-        }
-      });
+      } catch {
+        if (destroyed) return;
+        setServerOnline(false);
+      } finally {
+        clearTimeout(killSignal);
+      }
+      if (destroyed) return;
+      pollHandle = setTimeout(poll, phaseRef.current === "warming" ? POLL_WARMUP_MS : POLL_READY_MS);
+    }
+
+    poll();
 
     return () => {
-      active = false;
-      clearTimeout(warmingTimer);
+      destroyed = true;
+      clearTimeout(warmupTimer);
+      clearTimeout(pollHandle);
     };
   }, []);
+
+  // Fire queued login once warmup ends
+  useEffect(() => {
+    if (phase === "ready" && pendingCreds) {
+      const creds = pendingCreds;
+      setPendingCreds(null);
+      doLogin(creds.email, creds.password);
+    }
+  }, [phase, pendingCreds, doLogin]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setLoading(true);
-    try {
-      const tokenData = await login(email, password);
-      const [user, subscription] = await Promise.all([
-        getMe(tokenData.access_token),
-        getSubscription(tokenData.access_token)
-      ]);
-      onLogin({ token: tokenData.access_token, user, subscription });
-    } catch (err) {
-      if (err instanceof TypeError) {
-        setBackendStatus("offline");
-        setError("Servidor indisponível. Inicie a API e tente novamente.");
-      } else {
-        setError(err instanceof Error ? err.message : "Falha ao entrar.");
-      }
-    } finally {
-      setLoading(false);
+    if (phase === "warming") {
+      // Queue credentials; the effect above will fire them when warmup ends
+      setLoading(true);
+      setPendingCreds({ email, password });
+      return;
     }
+    await doLogin(email, password);
   }
+
+  const statusClass =
+    phase === "warming" ? "warming" : serverOnline === true ? "online" : serverOnline === false ? "offline" : "checking";
+  const buttonLabel = loading && pendingCreds ? "Aguardando servidor..." : "Entrar no painel";
 
   return (
     <main className="login-screen">
@@ -365,24 +408,24 @@ function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => vo
 
         <button className="primary-button" disabled={loading} type="submit">
           {loading ? <Loader2 className="spin" size={18} /> : <ShieldCheck size={18} />}
-          Entrar no painel
+          {buttonLabel}
         </button>
 
-        <div className={`backend-status ${backendStatus}`}>
-          {backendStatus === "warming" ? (
+        <div className={`backend-status ${statusClass}`}>
+          {phase === "warming" ? (
             <>
               <Loader2 className="spin" size={14} />
-              <span>Servidor inicializando, aguarde ~40s...</span>
+              <span>Inicializando servidor...</span>
             </>
-          ) : backendStatus === "checking" ? (
+          ) : serverOnline === null ? (
             <>
               <span className="status-dot" />
               <span>Verificando servidor</span>
             </>
           ) : (
             <>
-              <span className={`status-dot ${backendStatus}`} />
-              <span>{backendStatus === "online" ? "Servidor operacional" : "Servidor indisponível"}</span>
+              <span className={`status-dot ${statusClass}`} />
+              <span>{serverOnline ? "Servidor operacional" : "Servidor indisponível"}</span>
             </>
           )}
         </div>
@@ -393,7 +436,6 @@ function LoginPage({ onLogin, updateState }: { onLogin: (session: Session) => vo
 
 function Shell({
   session,
-  version,
   updateState,
   activePage,
   onPageChange,
@@ -401,7 +443,6 @@ function Shell({
   children
 }: {
   session: Session;
-  version?: VersionInfo;
   updateState?: UpdateState;
   activePage: PageKey;
   onPageChange: (page: PageKey) => void;
@@ -424,12 +465,6 @@ function Shell({
         </div>
 
         <nav>
-          <SidebarButton
-            active={activePage === "dashboard"}
-            icon={<LayoutDashboard size={20} />}
-            label="Dashboard"
-            onClick={() => onPageChange("dashboard")}
-          />
           <SidebarButton
             active={activePage === "process"}
             icon={<ImagePlus size={20} />}
@@ -486,7 +521,7 @@ function Shell({
               </div>
             </div>
             <Badge kind="plan">Plano {session.subscription.plan_name}</Badge>
-            <Badge kind="success">Assinatura ativa</Badge>
+            <Badge kind="success">Assinatura {translateSubscriptionStatus(session.subscription.status).toLowerCase()}</Badge>
             {updateState ? <Badge kind="neutral">v{updateState.installedVersion}</Badge> : null}
           </div>
         </header>
@@ -495,50 +530,6 @@ function Shell({
 
         {children}
       </main>
-    </div>
-  );
-}
-
-function DashboardPage({ subscription, onGoProcess }: { subscription: Subscription; onGoProcess: () => void }) {
-  return (
-    <div className="page-stack">
-      <div className="metrics-grid">
-        <MetricCard
-          icon={<CreditCard size={24} />}
-          subtitle={subscription.company_name}
-          title="Plano atual"
-          value={subscription.plan_name}
-        />
-        <MetricCard
-          icon={<Gauge size={24} />}
-          subtitle={subscription.period}
-          title="Imagens usadas"
-          value={String(subscription.used_images)}
-        />
-        <MetricCard
-          icon={<ImagePlus size={24} />}
-          subtitle={`Limite mensal: ${subscription.monthly_image_limit}`}
-          title="Imagens restantes"
-          value={String(subscription.remaining_images)}
-        />
-        <MetricCard
-          icon={<CheckCircle2 size={24} />}
-          subtitle="Pronto para processar"
-          title="Status"
-          value={subscription.status}
-        />
-      </div>
-
-      <Card className="cta-card">
-        <div>
-          <h2>Processar fotos</h2>
-          <p>Selecione imagens, acompanhe o progresso e confira os codigos retornados.</p>
-        </div>
-        <button className="primary-button compact" type="button" onClick={onGoProcess}>
-          <ImagePlus size={18} />
-          Ir para Processar
-        </button>
-      </Card>
     </div>
   );
 }
@@ -584,26 +575,44 @@ function ProgressSection({ processed, total, processing }: { processed: number; 
 }
 
 function LogRow({ log }: { log: LogEntry }) {
+  const outputFileName = log.outputFile ? fileNameFromPath(log.outputFile) : null;
+
   return (
     <div className={`log-row ${log.status}`}>
-      {log.status === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+      {log.status === "success" ? (
+        <CheckCircle2 size={18} />
+      ) : log.status === "pending" ? (
+        <Loader2 size={18} className="spin" />
+      ) : (
+        <AlertCircle size={18} />
+      )}
       <div>
-        <strong>{log.fileName}</strong>
+        <strong>{outputFileName ?? log.fileName}</strong>
         <span>{log.result}</span>
       </div>
-      <time>{log.time}</time>
+      <div className="log-row-end">
+        {log.outputFile ? (
+          <button
+            className="ghost-button small-button"
+            type="button"
+            onClick={() => openOutputDir(log.outputFile!)}
+          >
+            <FolderOpen size={13} />
+            Abrir
+          </button>
+        ) : null}
+        <time>{log.time}</time>
+      </div>
     </div>
   );
 }
 
 function ProcessPage({
   token,
-  subscription,
   onSubscriptionChange
 }: {
   token: string;
-  subscription: Subscription;
-  onSubscriptionChange: (subscription: Subscription) => void;
+  onSubscriptionChange: (updater: (current: Subscription) => Subscription) => void;
 }) {
   const [images, setImages] = useState<string[]>([]);
   const [outputDir, setOutputDir] = useState("StoneTag - Renomeadas");
@@ -650,20 +659,19 @@ function ProcessPage({
     }
   }
 
-  function applyWorkerEvents(events: WorkerEvent[]) {
-    let doneCount = 0;
-    for (const event of events) {
+  const applyWorkerEvent = useCallback(
+    (event: WorkerEvent) => {
       if (event.type === "server_resolved") {
-        onSubscriptionChange({
-          ...subscription,
-          used_images: event.used_images ?? subscription.used_images,
-          remaining_images: event.remaining_images ?? subscription.remaining_images,
-          monthly_image_limit: event.monthly_image_limit ?? subscription.monthly_image_limit
-        });
+        onSubscriptionChange((current) => ({
+          ...current,
+          used_images: event.used_images ?? current.used_images,
+          remaining_images: event.remaining_images ?? current.remaining_images,
+          monthly_image_limit: event.monthly_image_limit ?? current.monthly_image_limit
+        }));
       }
 
       if (event.type === "renamed" && event.file) {
-        doneCount += 1;
+        setProcessed((prev) => prev + 1);
         setLogs((prev) =>
           prev.map((log) =>
             log.id === event.file
@@ -681,7 +689,7 @@ function ProcessPage({
 
       if (event.type === "error") {
         if (event.file) {
-          doneCount += 1;
+          setProcessed((prev) => prev + 1);
           setLogs((prev) =>
             prev.map((log) =>
               log.id === event.file
@@ -707,10 +715,9 @@ function ProcessPage({
           ]);
         }
       }
-    }
-
-    setProcessed(Math.min(images.length, doneCount || images.length));
-  }
+    },
+    [onSubscriptionChange]
+  );
 
   async function processSelected() {
     if (!canProcess) {
@@ -724,21 +731,21 @@ function ProcessPage({
       images.map((image) => ({
         id: image,
         fileName: fileNameFromPath(image),
-        result: "Aguardando worker local",
+        result: "Processando imagem...",
         status: "pending",
         time: timeNow()
       }))
     );
 
     try {
-      const events = await processImagesWithWorker({
+      await processImagesWithWorker({
         images,
         outputDir,
-        accessToken: token
+        accessToken: token,
+        onEvent: applyWorkerEvent
       });
-      applyWorkerEvents(events);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Erro ao processar imagens.";
+      const message = err instanceof Error ? err.message : typeof err === "string" ? err : "Erro ao processar imagens.";
       setProcessError(message);
       setLogs((prev) =>
         prev.map((log) => ({
@@ -834,7 +841,7 @@ function SubscriptionPage({ subscription, onRefresh }: { subscription: Subscript
               {subscription.plan_name} | {subscription.period}
             </p>
           </div>
-          <Badge kind="success">{subscription.status}</Badge>
+          <Badge kind="success">{translateSubscriptionStatus(subscription.status)}</Badge>
         </div>
 
         <div className="details-grid">
@@ -865,60 +872,129 @@ function SubscriptionPage({ subscription, onRefresh }: { subscription: Subscript
   );
 }
 
-function SettingsPage({ version, updateState }: { version?: VersionInfo; updateState?: UpdateState }) {
+function SettingsPage({
+  session,
+  updateState,
+  onCheckUpdate
+}: {
+  session: Session;
+  updateState?: UpdateState;
+  onCheckUpdate: () => Promise<unknown>;
+}) {
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+
+  const installedVersion = updateState?.installedVersion ?? "dev";
+  const latestVersion = updateState?.latestVersion;
+  const updateAvailable = updateState?.updateAvailable ?? false;
+
+  async function handleCheckUpdate() {
+    setChecking(true);
+    try {
+      await onCheckUpdate();
+      setCheckedAt(timeNow());
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return (
     <div className="page-stack">
       <Card>
-        <h2>Configuracoes</h2>
+        <h2>Conta</h2>
         <div className="settings-list">
           <div>
-            <span>Backend</span>
-            <strong>{API_BASE_URL}</strong>
+            <span>Nome</span>
+            <strong>{session.user.name}</strong>
           </div>
+          <div>
+            <span>E-mail</span>
+            <strong>{session.user.email}</strong>
+          </div>
+          <div>
+            <span>Empresa</span>
+            <strong>{session.user.company_name}</strong>
+          </div>
+          <div>
+            <span>Plano</span>
+            <strong>{session.subscription.plan_name}</strong>
+          </div>
+          <div>
+            <span>Status do plano</span>
+            <strong>{translateSubscriptionStatus(session.subscription.status)}</strong>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <h2>Versao</h2>
+        <div className="settings-list">
           <div>
             <span>Versao instalada</span>
-            <strong>{updateState?.installedVersion ?? "dev"}</strong>
-          </div>
-          <div>
-            <span>Ultima versao</span>
-            <strong>{version?.latest_version ?? "Nao configurado"}</strong>
-          </div>
-          <div>
-            <span>Versao minima</span>
-            <strong>{version?.minimum_version ?? "Nao configurado"}</strong>
+            <strong>{installedVersion}</strong>
           </div>
           <div>
             <span>Atualizacoes</span>
             <strong>
-              {updateState?.updateRequired
-                ? "Atualizacao obrigatoria"
-                : updateState?.updateAvailable
-                  ? "Atualizacao disponivel"
-                  : "App atualizado"}
+              {updateAvailable && latestVersion ? `Nova versao ${latestVersion} disponivel` : "App atualizado"}
             </strong>
           </div>
+          {checkedAt ? (
+            <div>
+              <span>Ultima verificacao</span>
+              <strong>{checkedAt}</strong>
+            </div>
+          ) : null}
         </div>
-        {version?.download_url ? (
-          <button className="secondary-button compact" type="button" onClick={() => openUpdateDownload(version.download_url)}>
-            <Download size={18} />
-            Baixar atualizacao
+
+        <div className="action-row top-space">
+          <button className="secondary-button compact" type="button" onClick={handleCheckUpdate} disabled={checking}>
+            {checking ? <Loader2 className="spin" size={18} /> : <RefreshCw size={18} />}
+            Buscar atualizacao
           </button>
-        ) : null}
+          {updateAvailable && updateState ? (
+            <button
+              className="primary-button compact"
+              type="button"
+              onClick={() => openUpdateDownload(updateState.downloadUrl)}
+            >
+              <Download size={18} />
+              Baixar atualizacao
+            </button>
+          ) : null}
+        </div>
       </Card>
     </div>
   );
 }
 
+const SESSION_KEY = "stonetag.session";
+
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(() => {
+    // Restaura a sessao salva no PC ao abrir o app (mantem logada).
+    try {
+      const saved = localStorage.getItem(SESSION_KEY);
+      return saved ? (JSON.parse(saved) as Session) : null;
+    } catch {
+      return null;
+    }
+  });
   const [version, setVersion] = useState<VersionInfo | undefined>();
   const [installedVersion, setInstalledVersion] = useState("dev");
-  const [activePage, setActivePage] = useState<PageKey>("dashboard");
+  const [activePage, setActivePage] = useState<PageKey>("process");
 
   useEffect(() => {
     getVersion().then(setVersion).catch(() => setVersion(undefined));
     getInstalledAppVersion().then(setInstalledVersion).catch(() => setInstalledVersion("dev"));
   }, []);
+
+  // Salva a sessao no PC sempre que ela muda, pra nao pedir login toda vez.
+  useEffect(() => {
+    if (session) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    }
+  }, [session]);
 
   const updateState = useMemo(() => buildUpdateState(version, installedVersion), [installedVersion, version]);
 
@@ -927,16 +1003,13 @@ export default function App() {
       return null;
     }
 
-    if (activePage === "dashboard") {
-      return <DashboardPage subscription={session.subscription} onGoProcess={() => setActivePage("process")} />;
-    }
-
     if (activePage === "process") {
       return (
         <ProcessPage
           token={session.token}
-          subscription={session.subscription}
-          onSubscriptionChange={(subscription) => setSession((current) => (current ? { ...current, subscription } : current))}
+          onSubscriptionChange={(updater) =>
+            setSession((current) => (current ? { ...current, subscription: updater(current.subscription) } : current))
+          }
         />
       );
     }
@@ -953,8 +1026,14 @@ export default function App() {
       );
     }
 
-    return <SettingsPage version={version} updateState={updateState} />;
-  }, [activePage, session, updateState, version]);
+    return (
+      <SettingsPage
+        session={session}
+        updateState={updateState}
+        onCheckUpdate={() => getVersion().then(setVersion).catch(() => undefined)}
+      />
+    );
+  }, [activePage, session, updateState]);
 
   if (updateState?.updateRequired) {
     return <RequiredUpdateScreen updateState={updateState} />;
@@ -969,10 +1048,10 @@ export default function App() {
       activePage={activePage}
       session={session}
       updateState={updateState}
-      version={version}
       onLogout={() => {
+        localStorage.removeItem(SESSION_KEY);
         setSession(null);
-        setActivePage("dashboard");
+        setActivePage("process");
       }}
       onPageChange={setActivePage}
     >

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_admin_user
-from app.models import Company, MonthlyUsage, Plan, Subscription, User
+from app.models import Company, MonthlyUsage, Plan, Subscription, UsageEvent, User
 from app.schemas import (
     AdminCompanyCreate,
     AdminCompanyResponse,
@@ -162,6 +162,34 @@ def create_company(payload: AdminCompanyCreate, db: Session = Depends(get_db)) -
     return serialize_company(company)
 
 
+@router.delete("/companies/{company_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_company(company_id: int, db: Session = Depends(get_db)) -> None:
+    company = get_company_or_404(db, company_id)
+
+    has_users = db.query(User.id).filter(User.company_id == company.id).first() is not None
+    if has_users:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Esta empresa possui usuarios. Exclua ou desative os usuarios antes de remover a empresa.",
+        )
+
+    has_usage_history = (
+        db.query(UsageEvent.id).filter(UsageEvent.company_id == company.id).first() is not None
+        or db.query(MonthlyUsage.id).filter(MonthlyUsage.company_id == company.id).first() is not None
+    )
+    if has_usage_history:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Esta empresa possui historico de uso. Mantenha a empresa cadastrada para preservar o historico.",
+        )
+
+    if company.subscription is not None:
+        db.delete(company.subscription)
+
+    db.delete(company)
+    db.commit()
+
+
 @router.get("/users", response_model=list[AdminUserResponse])
 def list_users(db: Session = Depends(get_db)) -> list[AdminUserResponse]:
     users = db.query(User).join(Company).order_by(Company.name.asc(), User.email.asc()).all()
@@ -250,6 +278,36 @@ def reset_user_password(
     return serialize_user(user)
 
 
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: int,
+    current_admin: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db),
+) -> None:
+    user = get_user_or_404(db, user_id)
+
+    if user.id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Voce nao pode excluir o proprio usuario admin.",
+        )
+
+    has_usage_history = (
+        db.query(UsageEvent.id)
+        .filter(UsageEvent.user_id == user.id)
+        .first()
+        is not None
+    )
+    if has_usage_history:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Este usuario ja possui historico de uso. Desative o usuario para preservar o historico.",
+        )
+
+    db.delete(user)
+    db.commit()
+
+
 @router.get("/plans", response_model=list[AdminPlanResponse])
 def list_plans(db: Session = Depends(get_db)) -> list[AdminPlanResponse]:
     plans = db.query(Plan).order_by(Plan.name.asc()).all()
@@ -304,6 +362,20 @@ def update_plan(
     db.commit()
     db.refresh(plan)
     return serialize_plan(plan)
+
+
+@router.delete("/plans/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_plan(plan_id: int, db: Session = Depends(get_db)) -> None:
+    plan = get_plan_or_404(db, plan_id)
+    has_subscriptions = db.query(Subscription.id).filter(Subscription.plan_id == plan.id).first() is not None
+    if has_subscriptions:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Este plano esta vinculado a uma assinatura. Inative o plano se ele nao deve mais ser vendido.",
+        )
+
+    db.delete(plan)
+    db.commit()
 
 
 @router.patch("/companies/{company_id}/subscription", response_model=AdminCompanyResponse)

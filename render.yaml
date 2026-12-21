@@ -28,7 +28,7 @@ services:
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "60"
       - key: APP_LATEST_VERSION
-        value: "1.0.0"
+        value: "1.1.0"
       - key: APP_MINIMUM_VERSION
         value: "1.0.0"
       - key: APP_DOWNLOAD_URL
@@ -36,6 +36,6 @@ services:
       - key: ENABLE_API_DOCS
         value: "true"
       - key: CORS_ORIGINS
-        value: http://localhost:1420,http://127.0.0.1:1420,http://localhost:5173,http://127.0.0.1:5173,tauri://localhost
+        value: http://localhost:1420,http://127.0.0.1:1420,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,tauri://localhost
       - key: CORS_ORIGIN_REGEX
         value: ^(tauri://localhost|https?://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?)$

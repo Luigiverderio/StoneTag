@@ -240,6 +240,17 @@ td span {
   overflow-x: auto;
 }
 
+.action-cell {
+  min-width: 150px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 .primary-button,
 .secondary-button,
 .small-button {
@@ -269,6 +280,15 @@ td span {
 .secondary-button:hover,
 .small-button:hover {
   background: #f1f4f7;
+}
+
+.danger-button {
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.danger-button:hover {
+  background: #fef2f2;
 }
 
 .compact {
